@@ -8255,7 +8255,7 @@ function resetEclPhase(){
 
 /* FCTN dropdown — RESET CHKL, RESET ALL (disabled), OVERRIDE ITEM, OVERRIDE CHKL.
    The active phase (state.eclPhase) is required for any of these to act on;
-   RESET ALL is shown disabled to match the reference capture. */
+   RESET ALL resets every checklist (see eclAnyStarted). */
 function toggleFctnMenu(ev){
   ev.stopPropagation();
   const existing = document.getElementById('fctnMenu');
@@ -8266,7 +8266,7 @@ function toggleFctnMenu(ev){
   menu.className = 'enum-menu fctn-menu';
   const items = [
     {label:'RESET CHKL', act:'fctnResetChkl()', enabled:inPhase},
-    {label:state.fms.airborne?'RESET NORMALS':'RESET ALL', act:'', enabled:false},
+    {label:state.fms.airborne?'RESET NORMALS':'RESET ALL', act:'fctnResetAll()', enabled:eclAnyStarted()},
     {label:'OVERRIDE ITEM', act:'fctnOverrideItem()', enabled:inPhase},
     {label:'OVERRIDE CHKL', act:'fctnOverrideChkl()', enabled:inPhase}
   ];
@@ -8286,6 +8286,16 @@ function toggleFctnMenu(ev){
   menu.style.top  = (r.bottom + sr.width*0.012) + 'px';
   ev.currentTarget.classList.add('open');
   document.addEventListener('click', function h(){ const m=document.getElementById('fctnMenu'); if(m) m.remove(); const f=document.querySelector('.subtab.fctn'); if(f) f.classList.remove('open'); document.removeEventListener('click', h); });
+}
+/* RESET ALL is available once any checklist has a manually ticked (or
+   overridden) item; sensed items alone do not count as started. */
+function eclAnyStarted(){
+  return Object.keys(state.eclChecked).some(ph => (state.eclChecked[ph]||[]).some((c,i)=> c && !eclIsSensed(ph,i)));
+}
+function fctnResetAll(){
+  state.eclChecked = {}; state.eclCur = {}; state.eclScroll = 0; state.eclAutoPage = true;
+  document.getElementById('fctnMenu')?.remove();
+  render();
 }
 function fctnResetChkl(){ resetEclPhase(); document.getElementById('fctnMenu')?.remove(); }
 function fctnOverrideItem(){
