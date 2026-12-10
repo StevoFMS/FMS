@@ -2417,6 +2417,15 @@
   .screen[data-app="CHKL"] .ecl2-item.sensed{cursor:default;}
   .screen[data-app="CHKL"] .ecl2-item.sensed .ecl2-cb{background:#6b6f74 !important; border-color:#6b6f74 !important; color:#6fe05a;}
   .screen[data-app="CHKL"] .ecl2-item.sensed:hover{outline:none !important;}
+  .dual-hint{display:none; position:fixed; left:34px; top:50%; transform:translateY(-50%); z-index:160; max-width:60vw;
+    background:#0b1a24; border:1px solid #7fd4d9; border-radius:4px; padding:6px 10px;
+    color:#7fd4d9; font:bold 15px Arial,Helvetica,sans-serif; letter-spacing:.3px; line-height:1.35; pointer-events:none;
+    animation:dualNudge 1s ease-in-out infinite;}
+  .dual-hint.on{display:block;}
+  .dual-hint .dh-touch{display:none; font-weight:normal;}
+  @media (pointer:coarse){ .dual-hint .dh-touch{display:inline;} }
+  @keyframes dualNudge{0%,100%{transform:translate(0,-50%);}50%{transform:translate(-5px,-50%);}}
+  html.frame .dual-hint{display:none !important;}
 </style>
 </head>
 <body>
@@ -2476,6 +2485,7 @@
   <div id="navList"></div>
 </div>
 <div class="nav-reopen" id="navReopen" onclick="toggleDual()">DUAL FMS</div>
+<div class="dual-hint" id="dualHint">&#9664; Click DUAL FMS to show two FMS screens<span class="dh-touch"><br>or rotate your device to landscape</span></div>
 <div class="guide-reopen" id="guideReopen" style="display:none !important;" onclick="openGuidePanel()">GUIDE</div>
 
 
@@ -8711,6 +8721,7 @@ function confirmInit(){
   document.getElementById('scratchwin').classList.remove('sw-attn','sw-attn-x');
   document.getElementById('initOverlay').style.display = 'none';
   document.getElementById('menuHint').classList.add('on');
+  { const d=document.getElementById('dualHint'); if(d && !document.getElementById('appWrap').classList.contains('dual')) d.classList.add('on'); }
   render();
 }
 function openInitDialog(){
@@ -9048,7 +9059,7 @@ function setActiveSide(n){
 }
 /* The MENU hint clears on the first click/tap anywhere after it appears
    (capture phase, so the EXEC press that shows it does not clear it). */
-document.addEventListener('pointerdown', function(){ const h=document.getElementById('menuHint'); if(h) h.classList.remove('on'); }, true);
+document.addEventListener('pointerdown', function(){ ['menuHint','dualHint'].forEach(function(id){ const h=document.getElementById(id); if(h) h.classList.remove('on'); }); }, true);
 function menuKey(ev){
   { const h=document.getElementById('menuHint'); if(h) h.classList.remove('on'); }
   if(window.__dual && window.__activeSide===2){ ev.stopPropagation(); dualPeer().postMessage({fmsCmd:'menu'},'*'); return; }
