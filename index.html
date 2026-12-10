@@ -2409,6 +2409,13 @@
   /* trapezoid subtabs: outline would be clipped, so the 2px rim is recoloured instead */
   .screen:not([data-app="CHKL"]) .subtab:hover:not(.dis):not(.disabled){outline:none !important; background:#4db8f0 !important;}
   .nn-list .ecl-sr.nn-inert{cursor:default;} .nn-list .ecl-sr.nn-inert:hover{border-color:transparent !important; outline:none !important;}
+  .scratchwin{position:relative;}
+  .menu-hint{display:none; position:absolute; left:10px; bottom:calc(100% + 6px); z-index:60; white-space:nowrap;
+    background:#0b1a24; border:1px solid #7fd4d9; border-radius:4px; padding:6px 10px;
+    color:#7fd4d9; font:bold 15px Arial,Helvetica,sans-serif; letter-spacing:.3px; pointer-events:none;
+    animation:initNudgeD 1s ease-in-out infinite;}
+  .menu-hint.on{display:block;}
+  html.frame .menu-hint{display:none !important;}
 </style>
 </head>
 <body>
@@ -2446,6 +2453,7 @@
 </div>
 <div class="scratchwin" id="scratchwin">
   <div class="sw-key sw-menu" id="swMenu" onclick="menuKey(event)">MENU</div>
+  <div class="menu-hint" id="menuHint">&#9660; Click MENU to open other pages</div>
   <div class="scratchbar" id="scratchbar" onclick="focusScratchInput()"></div>
   <div class="sw-key sw-cncl" onclick="swCncl()">CNCL</div>
   <div class="sw-exec"><div class="sw-light" id="swLight"></div><div class="sw-key sw-execk" onclick="swExec()">EXEC</div></div>
@@ -8672,6 +8680,7 @@ function confirmInit(){
   state.initDlg.done = true;
   document.getElementById('scratchwin').classList.remove('sw-attn','sw-attn-x');
   document.getElementById('initOverlay').style.display = 'none';
+  document.getElementById('menuHint').classList.add('on');
   render();
 }
 function openInitDialog(){
@@ -9008,6 +9017,7 @@ function setActiveSide(n){
   if(w){ w.classList.toggle('act1',n===1); w.classList.toggle('act2',n===2); }
 }
 function menuKey(ev){
+  { const h=document.getElementById('menuHint'); if(h) h.classList.remove('on'); }
   if(window.__dual && window.__activeSide===2){ ev.stopPropagation(); dualPeer().postMessage({fmsCmd:'menu'},'*'); return; }
   toggleDuMenu(ev,true);
 }
