@@ -8200,7 +8200,8 @@ const ECL_SENSED = {'Power-on':['PTU','HYD 3A','HYD 3B','HYD 2B','Landing gear l
   'Before start':['SEAT BELTS','Doors'],
   'Before takeoff':['SEAT BELTS'],
   'After Takeoff':['Landing gear','FLAP','ANTI-ICE, L COWL','ANTI-ICE, WING','ANTI-ICE, R COWL','APU BLEED'],
-  'Before landing':['Landing gear']};
+  'Before landing':['Landing gear'],
+  'After go-around':['Landing gear','FLAP']};
 function eclIsSensed(phase, i){ const d=ECL_DATA[phase], l=ECL_SENSED[phase]; return !!(d && l && d.items[i] && l.indexOf(d.items[i].label)>=0); }
 function eclSensedMet(phase, i){ return true; }
 function eclChecksFor(phase){
