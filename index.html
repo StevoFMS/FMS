@@ -8196,7 +8196,8 @@ function pageRouteFltLog(){
 /* Sensed items: the aircraft confirms them, so they cannot be ticked by hand.
    The sim has no aircraft systems; it assumes the parked power-on state, so
    these conditions are already met and show green when the checklist opens. */
-const ECL_SENSED = {'Power-on':['PTU','HYD 3A','HYD 3B','HYD 2B','Landing gear lever','Thrust levers','L ENG run','R ENG run']};
+const ECL_SENSED = {'Power-on':['PTU','HYD 3A','HYD 3B','HYD 2B','Landing gear lever','Thrust levers','L ENG run','R ENG run'],
+  'Before start':['SEAT BELTS','Doors']};
 function eclIsSensed(phase, i){ const d=ECL_DATA[phase], l=ECL_SENSED[phase]; return !!(d && l && d.items[i] && l.indexOf(d.items[i].label)>=0); }
 function eclSensedMet(phase, i){ return true; }
 function eclChecksFor(phase){
