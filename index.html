@@ -9042,6 +9042,9 @@ function setActiveSide(n){
   window.__activeSide=n; const w=document.getElementById('appWrap');
   if(w){ w.classList.toggle('act1',n===1); w.classList.toggle('act2',n===2); }
 }
+/* The MENU hint clears on the first click/tap anywhere after it appears
+   (capture phase, so the EXEC press that shows it does not clear it). */
+document.addEventListener('pointerdown', function(){ const h=document.getElementById('menuHint'); if(h) h.classList.remove('on'); }, true);
 function menuKey(ev){
   { const h=document.getElementById('menuHint'); if(h) h.classList.remove('on'); }
   if(window.__dual && window.__activeSide===2){ ev.stopPropagation(); dualPeer().postMessage({fmsCmd:'menu'},'*'); return; }
