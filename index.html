@@ -2416,6 +2416,9 @@
     animation:initNudgeD 1s ease-in-out infinite;}
   .menu-hint.on{display:block;}
   html.frame .menu-hint{display:none !important;}
+  .screen[data-app="CHKL"] .ecl2-item.sensed{cursor:default;}
+  .screen[data-app="CHKL"] .ecl2-item.sensed .ecl2-cb{background:#6b6f74 !important; border-color:#6b6f74 !important; color:#6fe05a;}
+  .screen[data-app="CHKL"] .ecl2-item.sensed:hover{outline:none !important;}
 </style>
 </head>
 <body>
@@ -8190,12 +8193,20 @@ function pageRouteFltLog(){
 }
 
 /* ================= ECL (Electronic Checklist) ================= */
+/* Sensed items: the aircraft confirms them, so they cannot be ticked by hand.
+   The sim has no aircraft systems; it assumes the parked power-on state, so
+   these conditions are already met and show green when the checklist opens. */
+const ECL_SENSED = {'Power-on':['PTU','HYD 3A','HYD 3B','HYD 2B','Landing gear lever','Thrust levers','L ENG run','R ENG run']};
+function eclIsSensed(phase, i){ const d=ECL_DATA[phase], l=ECL_SENSED[phase]; return !!(d && l && d.items[i] && l.indexOf(d.items[i].label)>=0); }
+function eclSensedMet(phase, i){ return true; }
 function eclChecksFor(phase){
   if(!state.eclChecked[phase]){
     const n = (ECL_DATA[phase] ? ECL_DATA[phase].items.length : 0);
     state.eclChecked[phase] = new Array(n).fill(false);
   }
-  return state.eclChecked[phase];
+  const c = state.eclChecked[phase];
+  for(let i=0;i<c.length;i++) if(eclIsSensed(phase,i)) c[i] = eclSensedMet(phase,i);
+  return c;
 }
 function eclProgress(phase){
   const checks = eclChecksFor(phase);
@@ -8218,6 +8229,7 @@ function eclCursorIdx(phase, checks){
   return checks.findIndex(function(x){ return !x; });
 }
 function toggleEclItem(idx){
+  if(eclIsSensed(state.eclPhase, idx)) return;
   const checks = eclChecksFor(state.eclPhase);
   checks[idx] = !checks[idx];
   const n = checks.length;
@@ -8443,7 +8455,8 @@ function pageEclChecklistDetail(){
   data.items.forEach((item,i)=>{
     const done = checks[i];
     const isCur = (i===cur);
-    items += `<div class="ecl2-item${done?' done':''}${isCur?' cur':''}" onclick="toggleEclItem(${i})">
+    const sen = eclIsSensed(phase, i);
+    items += `<div class="ecl2-item${done?' done':''}${isCur?' cur':''}${sen?' sensed':''}" onclick="toggleEclItem(${i})">
       <span class="ecl2-cb">${done?'✓':''}</span>
       <span class="ecl2-txt"><span class="ecl2-lab">${eclEsc(item.label)}</span><span class="ecl2-lead"></span><span class="ecl2-act">${eclEsc(item.action)}</span></span>
     </div>`;
