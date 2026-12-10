@@ -2760,7 +2760,7 @@ let state = {
       adf1:{act:'230.0', sby:'336.0', recall:false, sbySel:false, fault:false},
       adf2:{act:'329.0', sby:'348.0', recall:false, sbySel:false, fault:false}
     },
-    xpdr:{code:'2512', id:'CFGAN'},
+    xpdr:{code:'3000', id:'QLK0001'},
     tcas:{altLim:'ABV/BLW', altTag:'REL', xpdrSel:'XPDR1', traffic:'ON', mode:'AUTO', altLimit:'NORM', adc1Alt:'120'},
     selcal:'SXVP',
     satState:'READY TO CONNECT',
@@ -3551,6 +3551,7 @@ function cnsXpdrPress(what){
 }
 function cnsOpenXpdrCtrl(){ openXpdrModal(); }
 function openXpdrModal(){
+  state.dlgRedraw = openXpdrModal;
   openModal('XPDR/TCAS CONTROL', cnsXpdrCtrl());
   document.getElementById('modalOverlay').classList.add('hd-on','xp-on');
 }
@@ -3568,8 +3569,8 @@ function cnsXpdrCtrl(){
   b+=`<div style="position:absolute;left:0;right:0;top:${Y(67)};height:${C(8)};background:#111"></div>`;
   b+=T(200,103,'REPLY',CY,40);
   b+=T(32,208,'XPDR','#a6aaad',40)+T(32,346,'FLT ID','#a6aaad',40);
-  b+=`<div style="position:absolute;left:${X(201)};top:${Y(176)};width:${C(154)};height:${C(67)};background:#000;border:${C(5)} solid #7d8184;box-sizing:border-box;display:flex;align-items:center;padding-left:${C(18)};color:${GR};font-size:${C(52)};line-height:1">${x.code}</div>`;
-  b+=`<div style="position:absolute;left:${X(201)};top:${Y(313)};width:${C(271)};height:${C(67)};background:#000;border:${C(5)} solid #7d8184;box-sizing:border-box;display:flex;align-items:center;padding-left:${C(18)};color:${GR};font-size:${C(52)};line-height:1">${x.id}</div>`;
+  b+=`<div style="position:absolute;left:${X(201)};top:${Y(176)};width:${C(154)};height:${C(67)};background:#000;border:${C(5)} solid #7d8184;box-sizing:border-box;display:flex;align-items:center;padding-left:${C(18)};color:${GR};font-size:${C(52)};line-height:1;cursor:pointer" onclick="dlgPaste('xpCode')">${x.code}</div>`;
+  b+=`<div style="position:absolute;left:${X(201)};top:${Y(313)};width:${C(271)};height:${C(67)};background:#000;border:${C(5)} solid #7d8184;box-sizing:border-box;display:flex;align-items:center;padding-left:${C(18)};color:${GR};font-size:${C(52)};line-height:1;cursor:pointer" onclick="dlgPaste('xpId')">${x.id}</div>`;
   b+=T(513,136,'ALT TAG','#a6aaad',40)+T(773,136,'XPDR SEL','#a6aaad',40);
   b+=`<div style="position:absolute;left:${X(1040)};top:${Y(116)};width:${C(36)};height:${C(36)};background:${CY};transform:rotate(45deg) scale(.9);clip-path:polygon(0 0,100% 0,100% 100%,0 100%);-webkit-mask:radial-gradient(circle,transparent 0 28%,#000 30%);mask:radial-gradient(circle,transparent 0 28%,#000 30%)"></div>`;
   b+=T(1085,136,'TRAFFIC','#a6aaad',40);
@@ -5674,6 +5675,9 @@ function dlgPaste(key){
   if(state.dlgRedraw) state.dlgRedraw();
 }
 const DLG_HANDLERS = {};
+/* XPDR/TCAS CONTROL: squawk is 4 octal digits (0-7); flight ID up to 8 letters/digits */
+DLG_HANDLERS.xpCode = t=>{ if(!/^[0-7]{4}$/.test(t)) return false; state.cns.xpdr.code=t; return true; };
+DLG_HANDLERS.xpId = t=>{ if(!/^[A-Z0-9]{1,8}$/.test(t)) return false; state.cns.xpdr.id=t; return true; };
 DLG_HANDLERS.upOrg = t=>{ if(!/^[A-Z]{4}$/.test(t)) return false; state.dlg.upOrg=t; return true; };
 DLG_HANDLERS.upDst = t=>{ if(!/^[A-Z]{4}$/.test(t)) return false; state.dlg.upDst=t; return true; };
 DLG_HANDLERS.upDay = t=>{ const n=+t; if(!/^\d{1,2}$/.test(t)||n<1||n>31) return false; state.dlg.upDay=String(n).padStart(2,'0'); return true; };
