@@ -2426,6 +2426,7 @@
   @media (pointer:coarse){ .dual-hint .dh-touch{display:inline;} }
   @keyframes dualNudge{0%,100%{transform:translate(0,-50%);}50%{transform:translate(-5px,-50%);}}
   html.frame .dual-hint{display:none !important;}
+  .maintab.sec{color:var(--cyan) !important;}
 </style>
 </head>
 <body>
@@ -5462,10 +5463,20 @@ function cnclFpln(){
   state.swapOldAct=null; state.modSnap=null; state.pendingMod=false; state.fplnMode='ACT'; render();
 }
 /* SEC plan: a stored copy of the plan. Viewing SEC swaps its content in; leaving swaps the active plan back. */
+/* A SEC plan created without COPY TO SEC starts with no route: the route
+   fields are cleared; aircraft weights and fuel entries are kept. */
+function blankSecPlan(js){
+  const o=JSON.parse(js), E=o.entry;
+  Object.keys(E).forEach(k=>{ if(/^(origin|dest|altn|rte|fltNumber|crzAlt|etd|altnCrzAlt|viaTo\d+(Via|To))$/.test(k)) E[k]=''; });
+  o.dep={}; Object.keys(JSON.parse(js).dep||{}).forEach(k=>o.dep[k]='');
+  o.arr={rwy:'', star:'', trans:'', appr:'', apptrans:''};
+  o.dto=null; o.offset=null; o.hold=null; o.lc={};
+  return JSON.stringify(o);
+}
 function setFplnMode(o){
   const cur=state.fplnMode;
   if(cur==='SEC' && o!=='SEC'){ state.secPlan=modSnapshot(); if(state.actStash){ applyPlanSnap(state.actStash); state.actStash=null; } }
-  else if(cur!=='SEC' && o==='SEC'){ state.actStash=modSnapshot(); if(!state.secPlan) state.secPlan=state.actStash; applyPlanSnap(state.secPlan); }
+  else if(cur!=='SEC' && o==='SEC'){ state.actStash=modSnapshot(); if(!state.secPlan) state.secPlan=blankSecPlan(state.actStash); applyPlanSnap(state.secPlan); }
   state.fplnMode=o; render();
 }
 /* ---- LEGS waypoint menu actions ---- */
@@ -7071,7 +7082,7 @@ function renderTabs(){
     FMS_TABS.forEach(m=>{
       const label = (m==='ROUTE' && state.fplnMode==='SEC') ? 'SEC ROUTE' : m;
       const d = document.createElement('div');
-      d.className = 'maintab' + (state.main===m ? ' active':'');
+      d.className = 'maintab' + (state.main===m ? ' active':'') + (label!==m ? ' sec':'');
       d.textContent = label;
       d.onclick = ()=>setMain(m);
       mt.appendChild(d);
