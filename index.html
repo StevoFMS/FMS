@@ -4914,6 +4914,37 @@ function pageSynMain(){
 }
 
 /* ---------- Modal dialog system (represents FMS "dialog box" pattern) ---------- */
+/* ---- Dialog button standard: 6.6% of the FMS screen width tall, 2.7% text ----
+   Applied to the action buttons in every dialog (modal, second modal and the
+   corner popups) whenever their content changes. Absolutely placed buttons
+   keep their vertical centre; scroll arrows, idents and list rows are left. */
+const DLG_BTN_KEEP = /^(DONE|SEND|PPOS|RESET|CLEAR|IDENT|TEST|CNCL|BACK)$/;
+function dlgBtnNormalize(root){
+  if(!root) return;
+  const sc=document.querySelector('.screen'); if(!sc) return;
+  const sw=sc.clientWidth; if(!sw) return;
+  root.querySelectorAll('.hd-b,.btn,.abtn,.nap-b').forEach(el=>{
+    if(el.dataset.dbn) return;
+    if(el.closest('.dropdown,.dd,.enum-menu')) return;
+    const t=(el.innerText||'').trim();
+    if(t.length<2 || !/[A-Z]{2}/.test(t) || /[▲▼]/.test(t)) return;
+    if(/^[A-Z0-9]{2,5}$/.test(t) && !DLG_BTN_KEEP.test(t)) return;   // idents / list rows
+    const cs=getComputedStyle(el), oldH=el.getBoundingClientRect().height;
+    el.dataset.dbn='1';
+    el.style.setProperty('height','calc(var(--sw,584px)*.066)','important');
+    el.style.setProperty('font-size','calc(var(--sw,584px)*.0304)','important');
+    el.style.setProperty('box-sizing','border-box','important');
+    if(cs.display.indexOf('flex')<0){ el.style.setProperty('display','inline-flex','important'); el.style.setProperty('align-items','center','important'); el.style.setProperty('justify-content','center','important'); }
+    el.style.setProperty('padding-top','0','important'); el.style.setProperty('padding-bottom','0','important');
+    if(cs.position==='absolute' && oldH){ const d=(oldH-sw*.066)/2/sw; el.style.setProperty('margin-top','calc(var(--sw,584px)*'+d.toFixed(4)+')'); }
+  });
+}
+(function(){
+  const run=()=>['modalBody','modalBody2','cornerBox'].forEach(id=>dlgBtnNormalize(document.getElementById(id)));
+  const mo=new MutationObserver(()=>{ mo.disconnect(); run(); obs(); });
+  const obs=()=>['modalBody','modalBody2','cornerBox'].forEach(id=>{ const e=document.getElementById(id); if(e) mo.observe(e,{childList:true,subtree:true}); });
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>{obs();}); else obs();
+})();
 function openModal(title, bodyHtml){
   closeCornerPopup();
   state.modalTitle = title;
