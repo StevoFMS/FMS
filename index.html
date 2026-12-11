@@ -2908,14 +2908,14 @@ function pageDataVideo(){
    raises the corresponding task menu (PG 10-152). */
 const MAP_OBJECTS = [
   {label:'AIRCRAFT',            sub:'aircraft symbol — present position',        menu:'AIRCRAFT'},
-  {label:'KORD',                sub:'airport — origin or destination',           menu:'AIRPORT_OD'},
-  {label:'KLAX',                sub:'airport — flight plan waypoint',            menu:'AIRPORT_FP'},
-  {label:'BLD 116.70',          sub:'VHF NAVAID (VOR/DME)',                     menu:'VHFNAVAID'},
+  {label:'YBBN',                sub:'airport — origin or destination',           menu:'AIRPORT_OD'},
+  {label:'YBCG',                sub:'airport — flight plan waypoint',            menu:'AIRPORT_FP'},
+  {label:'BN 113.20',          sub:'VHF NAVAID (VOR/DME)',                     menu:'VHFNAVAID'},
   {label:'NDB symbol',          sub:'NDB — none in the supplied data',           menu:'NDB'},
-  {label:'NOOTN',               sub:'intersection / terminal waypoint',          menu:'INTERSECTION'},
-  {label:'BETHL',               sub:'flight plan waypoint',                     menu:'WAYPOINT'},
-  {label:'FIX 1',               sub:'fix intercept symbol',                     menu:'FIXINTERCEPT'},
-  {label:'N42°06.7 W091°19.3',  sub:'latitude / longitude — no other symbol',    menu:'LATLON'}
+  {label:'MITSA',               sub:'intersection / terminal waypoint',          menu:'INTERSECTION'},
+  {label:'AKMIR',               sub:'flight plan waypoint',                     menu:'WAYPOINT'},
+  {label:'FIX01',               sub:'fix intercept symbol',                     menu:'FIXINTERCEPT'},
+  {label:'S28°00.0 E153°00.0',  sub:'latitude / longitude — no other symbol',    menu:'LATLON'}
 ];
 
 /* CENTER MAP appears in each task menu's SELECTIONS block, but the guide
@@ -2946,39 +2946,39 @@ const MAP_TASK_MENUS = {
     'An RNP 4.00 selection is documented for Oceanic operations, to suppress the persistent UNABLE RNP message where RNP 2.00 cannot be maintained. It is not present in the supplied capture, so it is not shown here.'
   ]},
 
-  AIRPORT_OD: {title:'KORD', sym:'○', src:'PG 10-154 — AIRPORT task menu (origin or destination)', groups:[
+  AIRPORT_OD: {title:'YBBN', sym:'○', src:'PG 10-154 — AIRPORT task menu (origin or destination)', groups:[
     [ {t:'-D-&gt;', dlg:true, act:'openDirectTo()', sec:true},
-      {t:'PB/D WPT', act:"openPbdWpt('KORD')"},
+      {t:'PB/D WPT', act:"openPbdWpt('YBBN')"},
       {t:'DEP/ARR', dlg:true, act:'openArrivalsDialog()'} ],
     [ {t:'FIX', dlg:true, act:'openFixDialog()', sec:true},
       {t:'TEMP COMP', dlg:true, act:'openTempComp()', sec:true} ],
     [ CTR_MAP,
-      {t:'COM FREQS', dlg:true, act:"openFreqDialog('COM FREQS','KORD')"},
-      {t:'INFO', dlg:true, act:"openInfoDialog('KORD')"} ]
+      {t:'COM FREQS', dlg:true, act:"openFreqDialog('COM FREQS','YBBN')"},
+      {t:'INFO', dlg:true, act:"openInfoDialog('YBBN')"} ]
   ], notes:[
     'PB/D WPT places a bearing/distance waypoint using the airport as the place — enter a bearing and distance in the data field.',
     'When flying a missed approach, if the point before the runway is the FROM waypoint, an approach for this destination cannot be reselected.'
   ]},
 
-  AIRPORT_FP: {title:'KLAX', sym:'○', src:'PG 10-156 — AIRPORT task menu (flight plan waypoint)', groups:[
+  AIRPORT_FP: {title:'YBCG', sym:'○', src:'PG 10-156 — AIRPORT task menu (flight plan waypoint)', groups:[
     [ {t:'-D-&gt;', dlg:true, act:'openDirectTo()', sec:true},
       {t:'REROUTE', dlg:true, act:'openReroute()'},
       {t:'DELETE', act:"mapMod('DELETE')"} ],
-    [ {t:'ALONG TRK WPT', act:"openAlongTrk('KLAX')"},
+    [ {t:'ALONG TRK WPT', act:"openAlongTrk('YBCG')"},
       {t:'HOLD', dlg:true, act:'openHoldDialog()'},
       {t:'CROSSING', dlg:true, act:'openCrossingDialog()'},
       {t:'FLY OVER', act:'toggleFlyOver()', chk:true},
       {t:'AIRWAYS', dlg:true, act:'openAirwaysDialog()'} ],
     [ {t:'FIX', dlg:true, act:'openFixDialog()', sec:true},
       CTR_MAP,
-      {t:'INFO', dlg:true, act:"openInfoDialog('KLAX')"} ]
+      {t:'INFO', dlg:true, act:"openInfoDialog('YBCG')"} ]
   ], notes:[
     'With a full flight plan (200 waypoints) the Direct-To option here is not selectable — use the DIRECT-TO key on the MKP instead.',
     'ALONG TRK WPT takes a negative distance for a point up-track, positive for downtrack. A distance of 200 NM or more from the reference shows incorrectly as 199.9 NM in the INFO dialog box.',
     'FLY OVER directs the FMS to overfly the waypoint before turning to the next; it is active when a check mark shows.'
   ]},
 
-  FIXINTERCEPT: {title:'FIX 1', sym:'○', src:'PG 10-158 — FIX INTERCEPT task menu', groups:[
+  FIXINTERCEPT: {title:'FIX01', sym:'○', src:'PG 10-158 — FIX INTERCEPT task menu', groups:[
     [ {t:'-D-&gt;', dlg:true, act:'openDirectTo()', sec:true} ],
     [ {t:'DELETE', act:"mapMod('DELETE FIX')"},
       {t:'INSERT', act:"mapMod('INSERT FIX')"},
@@ -2986,15 +2986,15 @@ const MAP_TASK_MENUS = {
     [ CTR_MAP ]
   ], notes:['INSERT places the selected FIX into the MOD flight plan as a waypoint.']},
 
-  INTERSECTION: {title:'NOOTN', sym:'△', src:'PG 10-159 — INTERSECTION / TERMINAL WPT task menu', groups:[
+  INTERSECTION: {title:'MITSA', sym:'△', src:'PG 10-159 — INTERSECTION / TERMINAL WPT task menu', groups:[
     [ {t:'-D-&gt;', dlg:true, act:'openDirectTo()', sec:true},
-      {t:'PB/D WPT', act:"openPbdWpt('NOOTN')"} ],
+      {t:'PB/D WPT', act:"openPbdWpt('MITSA')"} ],
     [ {t:'FIX', dlg:true, act:'openFixDialog()', sec:true},
       CTR_MAP ],
-    [ {t:'INFO', dlg:true, act:"openInfoDialog('NOOTN')"} ]
+    [ {t:'INFO', dlg:true, act:"openInfoDialog('MITSA')"} ]
   ], notes:['PB/D WPT uses the intersection or waypoint as the place.']},
 
-  LATLON: {title:'N42°06.7 W091°19.3', sym:'+', src:'PG 10-160 — LATITUDE / LONGITUDE task menu', groups:[
+  LATLON: {title:'S28°00.0 E153°00.0', sym:'+', src:'PG 10-160 — LATITUDE / LONGITUDE task menu', groups:[
     [ {t:'-D-&gt;', dlg:true, act:'openDirectTo()', sec:true},
       {t:'INSERT AFTER', dlg:true, act:"mapMod('INSERT AFTER')"} ],
     [ {t:'FIX', dlg:true, act:'openFixDialog()', sec:true},
@@ -3015,33 +3015,33 @@ const MAP_TASK_MENUS = {
     'TUNE ADF 1 / 2 give on-screen tuning for the left and right ADF.'
   ]},
 
-  VHFNAVAID: {title:'BLD 116.70', sym:'⬡', src:'PG 10-163 — VHF NAVAID task menu', groups:[
+  VHFNAVAID: {title:'BN 113.20', sym:'⬡', src:'PG 10-163 — VHF NAVAID task menu', groups:[
     [ {t:'-D-&gt;', dlg:true, act:'openDirectTo()', sec:true},
-      {t:'PB/D WPT', act:"openPbdWpt('BLD')"} ],
+      {t:'PB/D WPT', act:"openPbdWpt('BN')"} ],
     [ {t:'FIX', dlg:true, act:'openFixDialog()', sec:true},
       CTR_MAP ],
     [ {t:'TUNE NAV 1', act:"mapAck('TUNE NAV 1')"},
       {t:'TUNE NAV 2', act:"mapAck('TUNE NAV 2')"} ],
-    [ {t:'INFO', dlg:true, act:"openInfoDialog('BLD')"} ]
+    [ {t:'INFO', dlg:true, act:"openInfoDialog('BN')"} ]
   ], notes:[
-    'The title bar shows the map symbol and the frequency of the selected NAVAID. BLD is the VOR/DME on 116.70 from the extracted navigation data.',
+    'The title bar shows the map symbol and the frequency of the selected NAVAID. BN is the VOR/DME on 113.20 from the extracted navigation data.',
     'TUNE NAV 1 / 2 give on-screen tuning for the left and right navigation radio.'
   ]},
 
-  WAYPOINT: {title:'BETHL', sym:'△', src:'PG 10-165 — WAYPOINT task menu (flight plan)', groups:[
+  WAYPOINT: {title:'AKMIR', sym:'△', src:'PG 10-165 — WAYPOINT task menu (flight plan)', groups:[
     [ {t:'-D-&gt;', dlg:true, act:'openDirectTo()', sec:true},
       {t:'REROUTE', dlg:true, act:'openReroute()'},
       {t:'DELETE', act:"mapMod('DELETE')"} ],
-    [ {t:'PB/D WPT', act:"openPbdWpt('BETHL')"},
-      {t:'ALONG TRK WPT', act:"openAlongTrk('BETHL')"},
+    [ {t:'PB/D WPT', act:"openPbdWpt('AKMIR')"},
+      {t:'ALONG TRK WPT', act:"openAlongTrk('AKMIR')"},
       {t:'HOLD', dlg:true, act:'openHoldDialog()'},
       {t:'DEP/ARR', dlg:true, act:'openArrivalsDialog()'},
       {t:'CROSSING', dlg:true, act:'openCrossingDialog()'},
       {t:'FLY OVER', act:'toggleFlyOver()', chk:true} ],
     [ {t:'FIX', dlg:true, act:'openFixDialog()', sec:true},
       CTR_MAP,
-      {t:'COM FREQS', dlg:true, act:"openFreqDialog('COM FREQS','BETHL')"},
-      {t:'INFO', dlg:true, act:"openInfoDialog('BETHL')"} ]
+      {t:'COM FREQS', dlg:true, act:"openFreqDialog('COM FREQS','AKMIR')"},
+      {t:'INFO', dlg:true, act:"openInfoDialog('AKMIR')"} ]
   ], notes:[
     'Contents are context sensitive to the waypoint type — VHF NAVAID, NDB, airport, airway point, or a plain waypoint.',
     'Some selections are greyed on the ground but available airborne. Any greyed selection is not available.',
@@ -3274,7 +3274,7 @@ function openSelectAlt(){
 }
 function openSelectMapItem(){
   const html = `
-    <div class="row" style="margin-bottom:8px;"><span class="lbl">LOCATION</span><span class="val">N42°06.7 W091°19.3</span></div>
+    <div class="row" style="margin-bottom:8px;"><span class="lbl">LOCATION</span><span class="val">S28°00.0 E153°00.0</span></div>
     <div class="stack" style="margin-bottom:12px;">
       ${MAP_OBJECTS.slice(3,7).map(o=>`<div class="task-item" onclick="openMapTaskMenu('${o.menu}')"><span class="task-t">${o.label}</span><span class="grey" style="font-size:10px;">${o.sub}</span></div>`).join('')}
     </div>
@@ -3352,14 +3352,14 @@ function pageMapMain(){
       {x:49.80, y:29.0, w:4,  h:34, menu:'WAYPOINT',     tip:'active course line'},
       {x:49.80, y:49.5, w:12, h:8,  menu:'AIRCRAFT',     tip:'aircraft symbol'},
       {x:40.60, y:59.4, w:16, h:4,  menu:'INTERSECTION', tip:'traffic symbol — 5100'},
-      {x:91.00, y:91.2, w:18, h:11, menu:'WAYPOINT',     tip:'NOOTN — active leg waypoint'}
+      {x:91.00, y:91.2, w:18, h:11, menu:'WAYPOINT',     tip:'active leg waypoint'}
     ],
     PLAN: [
       {x:52.28, y:45.57, w:9,  h:6,  menu:'AIRCRAFT',     tip:'aircraft symbol'},
       {x:28.61, y:38.70, w:12, h:4,  menu:'INTERSECTION', tip:'traffic symbol — 5500'},
       {x:35.00, y:50.40, w:10, h:5,  menu:'WAYPOINT',     tip:'active course line'},
       {x:65.00, y:42.20, w:10, h:5,  menu:'WAYPOINT',     tip:'active course line'},
-      {x: 4.16, y:89.08, w:10, h:4,  menu:'VHFNAVAID',    tip:'BLD navaid'},
+      {x: 4.16, y:89.08, w:10, h:4,  menu:'VHFNAVAID',    tip:'navaid'},
       {x:50.72, y:17.33, w:7,  h:4,  menu:'AIRCRAFT',     tip:'north indicator'}
     ]
   };
@@ -3411,7 +3411,7 @@ function openMapDialogsDialog(){
     <span class="btn" onclick="closeModal(); openViaToDialog()">VIA/TO...</span>
     <span class="btn" onclick="closeModal(); openJoinAirway()">JOIN AIRWAY...</span>
     <span class="btn" onclick="closeModal(); openCrossingDialog()">CROSSING...</span>
-    <span class="btn" onclick="closeModal(); openInfoDialog('NOOTN')">INFO...</span>
+    <span class="btn" onclick="closeModal(); openInfoDialog('MITSA')">INFO...</span>
     <span class="btn" onclick="closeModal(); openIntcCrs()">INTC CRS...</span>
     <span class="btn" onclick="closeModal(); openSelectAlt()">SELECT ALT...</span>
     <span class="btn" onclick="closeModal(); openSelectMapItem()">SELECT MAP ITEM...</span>
