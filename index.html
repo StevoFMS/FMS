@@ -2447,6 +2447,8 @@
   .ssd-pic{background:#000; margin-top:calc(var(--sw,584px)*.01);}
   .ssd-foot{display:flex; justify-content:space-between; margin-top:calc(var(--sw,584px)*.015);}
   .ssd .hd-b.ssd-btn{position:static; padding:0 1em;}
+  .sf-live{position:relative;}
+  .sf-svg{position:absolute; inset:0; width:100%; height:100%; display:block;}
 </style>
 </head>
 <body>
@@ -4750,12 +4752,52 @@ function pageSynFltCtrl(){
 }
 
 
-function pageSynFuel(){
-  /* Full-page static screen capture supplied by the user — replaces both the
-     earlier hand-drawn fuel schematic and the separately-rendered TOTAL
-     FUEL/FUEL USED text, since this single capture already includes both. */
-  return `<div class="fuel-diagram-wrap"><div class="fuel-diagram-img"></div></div>`;
+/* SYN FUEL — the user's capture stays as the artwork; the quantities and
+   temperatures are drawn live on top in KG (the capture showed LB). The
+   original image is kept in reference/syn_fuel_original.jpeg for reverting.
+   Without overrides the fuel on board is split between the tanks in the
+   capture's proportions (wings 22.2% each, centre 55.6%). */
+function synFuelVals(){
+  const F=state.synFuel||(state.synFuel={l:null,c:null,r:null,used:0,tl:23,tr:23});
+  const fob=parseInt(state.fpln.entry.fob||state.fpln.entry.fuelBlock,10);
+  const base=isNaN(fob)?null:fob;
+  const w=base==null?null:Math.round(base*6/27), c=base==null?null:base-2*w;
+  const l=F.l!=null?F.l:w, r=F.r!=null?F.r:w, ct=F.c!=null?F.c:c;
+  const tot=(l==null||r==null||ct==null)?null:l+r+ct;
+  return {l,r,c:ct,tot,used:F.used,tl:F.tl,tr:F.tr};
 }
+function synFuelSvg(){
+  const V=synFuelVals(), W='#f2f2f2', G='#a9adb0', BG='#333333';
+  const d=v=>v==null?'-----':String(v);
+  const deg=v=>{ const n=+v; return n<0?'−'+Math.abs(n):String(v); };
+  const val=(xr,y,v,unit,sz)=>`<text x="${xr}" y="${y}" fill="${W}" font-size="${sz||25}" text-anchor="end">${v}</text><text x="${xr+6}" y="${y}" fill="${G}" font-size="17">${unit}</text>`;
+  let g='';
+  g+=`<rect x="150" y="4" width="132" height="60" fill="#000"/>`;
+  g+=val(232,29,d(V.tot),'KG')+val(232,57,d(V.used),'KG');
+  g+=`<polygon points="34,500 112,500 112,571 14,571 14,520" fill="${BG}"/><polygon points="590,500 668,500 688,516 688,571 590,571" fill="${BG}"/>`;
+  g+=val(66,526,deg(V.tl),'°C')+val(79,561,d(V.l),'KG');
+  g+=val(648,526,deg(V.tr),'°C')+val(659,561,d(V.r),'KG');
+  g+=`<rect x="292" y="614" width="116" height="42" fill="${BG}"/>`;
+  g+=val(368,644,d(V.c),'KG');
+  return `<svg class="sf-svg" viewBox="0 0 700 812" preserveAspectRatio="none" font-family="Arial,Helvetica,sans-serif">${g}</svg>`;
+}
+function pageSynFuel(){
+  return `<div class="fuel-diagram-wrap"><div class="fuel-diagram-img sf-live">${synFuelSvg()}<span class="ss-sim" onclick="openSynFuelSetup()">SIM CONDITIONS</span></div></div>`;
+}
+/* SIM CONDITIONS (fuel): type a value in the scratchpad and tap a box.
+   AUTO clears the tank overrides so the split follows the fuel on board. */
+function openSynFuelSetup(){
+  const V=synFuelVals(), F=state.synFuel;
+  state.dlgRedraw=openSynFuelSetup;
+  const f=(lab,key,v,unit)=>`<div class="ssd-row"><span class="ssd-l">${lab}</span><span class="ssd-f" onclick="dlgPaste('${key}')">${v==null?'-----':v}</span><span class="ssd-l" style="min-width:0">${unit}</span></div>`;
+  let b=`<div class="ssd"><div class="ssd-t">SIM CONDITIONS</div><div class="ssd-top">`+
+    f('L TANK','sfL',V.l,'KG')+f('L TEMP','sfTL',V.tl,'°C')+f('CTR TANK','sfC',V.c,'KG')+f('R TEMP','sfTR',V.tr,'°C')+
+    f('R TANK','sfR',V.r,'KG')+f('FUEL USED','sfU',V.used,'KG')+`</div>`;
+  b+=`<div class="ssd-foot"><span class="hd-b ssd-btn" onclick="synFuelAuto()">AUTO</span><span class="hd-b ssd-btn" onclick="closeModal()">DONE</span></div></div>`;
+  openModal('SIM CONDITIONS', b);
+  document.getElementById('modalOverlay').classList.add('hd-on','ss-on');
+}
+function synFuelAuto(){ state.synFuel={l:null,c:null,r:null,used:0,tl:23,tr:23}; render(); openSynFuelSetup(); }
 
 
 function pageSynHyd(){
@@ -5877,6 +5919,8 @@ function dlgPaste(key){
   if(state.dlgRedraw) state.dlgRedraw();
 }
 const DLG_HANDLERS = {};
+[['sfL','l'],['sfC','c'],['sfR','r'],['sfU','used']].forEach(([k,f])=>{ DLG_HANDLERS[k]=t=>{ if(!/^\d{1,5}$/.test(t)) return false; synFuelVals(); state.synFuel[f]=+t; return true; }; });
+[['sfTL','tl'],['sfTR','tr']].forEach(([k,f])=>{ DLG_HANDLERS[k]=t=>{ if(!/^-?\d{1,2}$/.test(t)) return false; synFuelVals(); state.synFuel[f]=+t; return true; }; });
 for(let i=0;i<6;i++) DLG_HANDLERS['ssTire'+i]=t=>{ if(!/^\d{1,3}$/.test(t)) return false; state.synSt.tires[i]=+t; return true; };
 for(let i=0;i<4;i++) DLG_HANDLERS['ssBrake'+i]=t=>{ if(!/^\d{1,2}$/.test(t) || +t>20) return false; state.synSt.brakes[i]=+t; return true; };
 DLG_HANDLERS.ssSat=t=>{ if(!/^-?\d{1,2}$/.test(t)) return false; state.synSt.sat=+t; return true; };
