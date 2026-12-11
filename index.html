@@ -3174,7 +3174,7 @@ function centerMapOn(title){
 }
 
 /* ---------- Map dialog boxes (PG 10-170..178) ---------- */
-function openAirwaysDialog(){
+function openAirwaysDialog(){ return; /* old-style dialog: disabled until restyled (see gap review, Scope and limits) */
   const isNavaid = true;
   const html = `
     <div class="row" style="margin-bottom:10px;"><span class="lbl">${isNavaid?'RADIAL':'CRS OUT'}</span><span class="val">059°</span>
@@ -3190,7 +3190,7 @@ function openAirwaysDialog(){
       <span class="right" style="margin-left:auto;"><span class="btn" onclick="closeModal()">CLOSE</span></span></div>`;
   openModal('AIRWAYS', html);
 }
-function openViaToDialog(){
+function openViaToDialog(){ return; /* old-style dialog: disabled until restyled (see gap review, Scope and limits) */
   const html = `
     <div class="row" style="margin-bottom:10px;"><span class="lbl">FLIGHT PLAN</span><span class="${state.fplnMode==='SEC'?'cyan':'val'} val">${state.fplnMode}</span></div>
     <table class="simple" style="margin-bottom:10px;">
@@ -3200,12 +3200,12 @@ function openViaToDialog(){
     <div class="right"><span class="btn" onclick="openAirwaysDialog()">BACK</span></div>`;
   openModal('VIA / TO', html);
 }
-function openJoinAirway(){
+function openJoinAirway(){ return; /* old-style dialog: disabled until restyled (see gap review, Scope and limits) */
   infoDialogSrc('JOIN AIRWAY',
     `<div class="grey" style="font-size:11px;">Selects an airway entry point. A list of possible entry points for the selected airway is shown.</div>`,
     'PG 10-176 — JOIN AIRWAY dialog box');
 }
-function openCrossingDialog(){
+function openCrossingDialog(){ return; /* old-style dialog: disabled until restyled (see gap review, Scope and limits) */
   const html = `
     <div class="grid g2" style="margin-bottom:8px;">
       <div><div class="lbl">ALT CONSTRAINT</div>${field('-----', {blank:true})}</div>
@@ -3265,18 +3265,18 @@ function openInfoDialog(obj){
   html += `<div class="right" style="margin-top:12px;"><span class="btn" onclick="closeModal()">CLOSE</span></div>`;
   openModal('INFO — ' + obj, html);
 }
-function openIntcCrs(){
+function openIntcCrs(){ return; /* old-style dialog: disabled until restyled (see gap review, Scope and limits) */
   const html = `
     <div class="row" style="margin-bottom:10px;"><span class="lbl">CRS</span>${field('---°', {blank:true})}</div>
     <div class="right"><span class="btn" onclick="closeModal()">CLOSE</span></div>`;
   openModal('INTC CRS', html);
 }
-function openSelectAlt(){
+function openSelectAlt(){ return; /* old-style dialog: disabled until restyled (see gap review, Scope and limits) */
   infoDialogSrc('SELECT ALT',
     `<div class="grey" style="font-size:11px;">Selects the correct altitude constraint for a waypoint when two conflicting constraints exist.</div>`,
     'PG 10-177 — SELECT ALT dialog box');
 }
-function openSelectMapItem(){
+function openSelectMapItem(){ return; /* old-style dialog: disabled until restyled (see gap review, Scope and limits) */
   const html = `
     <div class="row" style="margin-bottom:8px;"><span class="lbl">LOCATION</span><span class="val">S28°00.0 E153°00.0</span></div>
     <div class="stack" style="margin-bottom:12px;">
@@ -3285,7 +3285,7 @@ function openSelectMapItem(){
     <div class="right"><span class="btn" onclick="closeModal()">DONE</span></div>`;
   openModal('SELECT MAP ITEM', html);
 }
-function openReroute(){
+function openReroute(){ return; /* old-style dialog: disabled until restyled (see gap review, Scope and limits) */
   infoDialogSrc('REROUTE',
     `<div class="grey" style="font-size:11px;">Opens the reroute flight plan edit dialog box, allowing the reroute function to be used directly on the FMS map format that is shown.</div>`,
     'PG 10-153 / 10-157 — REROUTE');
@@ -3401,7 +3401,7 @@ function pageMapMain(){
   </div>
   `;
 }
-function openMapObjectsDialog(){
+function openMapObjectsDialog(){ return; /* old-style dialog: disabled until restyled (see gap review, Scope and limits) */
   let html = `<div class="grey" style="font-size:9.5px; margin-bottom:10px;">On the aircraft every symbol is selectable with the CCP cursor.</div>`;
   html += MAP_OBJECTS.map(ob=>`<div class="task-item" onclick="closeModal(); openMapTaskMenu('${ob.menu}')">
       <span class="task-t">${ob.label}</span>
@@ -3410,7 +3410,7 @@ function openMapObjectsDialog(){
   html += `<div class="right" style="margin-top:12px;"><span class="btn" onclick="closeModal()">CLOSE</span></div>`;
   openModal('OTHER MAP OBJECTS', html);
 }
-function openMapDialogsDialog(){
+function openMapDialogsDialog(){ return; /* old-style dialog: disabled until restyled (see gap review, Scope and limits) */
   let html = `<div class="row" style="flex-wrap:wrap; gap:6px;">
     <span class="btn" onclick="closeModal(); openAirwaysDialog()">AIRWAYS...</span>
     <span class="btn" onclick="closeModal(); openViaToDialog()">VIA/TO...</span>
@@ -5821,7 +5821,7 @@ function openDefPilotWpt(){
 }
 
 /* ---- PILOT WPTS / DELETE ALL (PG 10-124, 10-104) ---- */
-function openPilotWpts(){
+function openPilotWpts(){ return; /* old-style dialog: disabled until restyled (see gap review, Scope and limits) */
   state.dlgRedraw = null;
   const sel = state.dlg.pwSel;
   const rows = state.pilotWpts.map(w=>`
@@ -6260,7 +6260,7 @@ function ddDisabled(txt){
 /* ---------- POS page dialogs ---------- */
 /* SAT DESELECT — PG 10-125 / 10-23: deselect up to 8 satellites for P-RAIM.
    At cold start power-up all satellites are enabled. */
-function openSatDeselect(){
+function openSatDeselect(){ return; /* old-style dialog: disabled until restyled (see gap review, Scope and limits) */
   let boxes = '<div class="grid g4" style="margin-bottom:12px;">';
   for(let i=1;i<=8;i++){
     boxes += `<div><div class="lbl">SAT ${i}</div>${field('--', {blank:true})}</div>`;
@@ -6320,7 +6320,7 @@ function openGnssServices(n){
 }
 function openServicesDialog(){ openGnssServices(1); }
 /* NAVAID INHIBIT — PG 10-117: up to 25 NAVAIDs, list resets after a cold start */
-function openNavaidInhibit(){
+function openNavaidInhibit(){ return; /* old-style dialog: disabled until restyled (see gap review, Scope and limits) */
   let grid = '<div class="grid g4" style="margin-bottom:12px;">';
   for(let i=0;i<25;i++){ grid += field('----', {blank:true}); }
   grid += '</div>';
@@ -6332,7 +6332,7 @@ function openNavaidInhibit(){
 }
 
 /* ---------- PRINT FMS REPORTS dialog (PG 10-119) ---------- */
-function openPrintReports(){
+function openPrintReports(){ return; /* old-style dialog: disabled until restyled (see gap review, Scope and limits) */
   const html = `
     <div class="grey" style="font-size:11px; margin-bottom:12px;">Sends text reports from the FMS to the printer.</div>
     <div class="row" style="margin-bottom:10px;">
