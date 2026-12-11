@@ -2622,7 +2622,7 @@ let state = {
   perf: {
     entry: { flex:'', oat:'', rwyWind:'', v1:'', vr:'', v2:'', transAlt:'10000', transFL:'FL110', vpa:'250',
               accelHt:'', thrRedHt:'1000', thrRedTouched:false,
-              oatArr:'', rwyWindArr:'', qnhArr:'', altArr:'', vref:'', vrefAdd:'' }
+              oatArr:'', rwyWindArr:'', rwyExt:'', qnhArr:'', altArr:'', vref:'', vrefAdd:'' }
   },
   landingVspeedsComplete: false,
 
@@ -4171,6 +4171,7 @@ const PERF_FIELDS = {
   thrRedHt:{mask:'nnnn'},
   oatArr:    {mask:'nnn', suffix:' °C'},
   rwyWindArr:{mask:'nnnnnnn', phMask:'nnn°/nnn'},
+  rwyExt:    {mask:'nn.n', suffix:' NM'},
   qnhArr:    {mask:'nn.nn'},
   altArr:    {mask:'nnnn'},
   vref:      {mask:'nnn'},
@@ -6730,7 +6731,9 @@ function navArrData(ic){
   return {runways:a[4].map(r=>'RW'+r[0]).sort(), stars:Object.keys(st).sort().map(k=>({name:k, full:k, rwy:Object.keys(st[k].r).filter(x=>x).map(x=>'RW'+x), trans:Object.keys(st[k].t)}))};
 }
 function appList(ic){
-  const A=(NAV.p[ic]&&NAV.p[ic].APP)||{}, rwy=(state.fpln.arr.rwy||'').replace(/^RW/,'');
+  const A=Object.assign({}, (NAV.p[ic]&&NAV.p[ic].APP)||{}), rwy=(state.fpln.arr.rwy||'').replace(/^RW/,'');
+  /* the FMS offers a VIS approach to every runway at the airport */
+  const ap=NAV.a[ic]; if(ap && ap[4]) ap[4].forEach(r=>{ A['VIS '+r[0]]=1; });
   return Object.keys(A).filter(k=>!rwy || k.split(' ').pop()===rwy || k.split(' ').pop().replace(/[LRC]$/,'')===rwy.replace(/[LRC]$/,'') && k.split(' ').pop()===rwy).sort();
 }
 function arrSelectAppr(k){
@@ -6739,6 +6742,17 @@ function arrSelectAppr(k){
   modTouch(); refreshArrivalsDialog();
 }
 function arrSelectAppTrans(t){ const arr=state.fpln.arr; arr.apptrans=(arr.apptrans===t)?'':t; modTouch(); refreshArrivalsDialog(); }
+/* Headwind (H) or tailwind (T), and crosswind (L or R), from RWY WIND and the
+   arrival runway's magnetic course. "/" alone until both are known. */
+function arrWindComp(){
+  if(state.arrAirport==='ORIG') return '/';
+  const m=/^(\d{3})\/?(\d{1,3})$/.exec((state.perf.entry.rwyWindArr||'').trim());
+  const crs=parseInt(finalApprCrs()||'',10);
+  if(!m || isNaN(crs)) return '/';
+  const d=(+m[1]-crs)*Math.PI/180, sp=+m[2];
+  const h=Math.round(sp*Math.cos(d)), x=Math.round(sp*Math.sin(d));
+  return (h<0?'T':'H')+Math.abs(h)+' / '+(x<0?'L':'R')+Math.abs(x);
+}
 function finalApprCrs(){
   const ic=state.fpln.entry.dest, rk=(state.fpln.arr.rwy||'').replace(/^RW/,''), a=NAV.a[ic]; if(!a||!rk) return null;
   const r=a[7].find(x=>x[0]===rk||x[1]===rk); if(!r||r[4]==null) return null;
@@ -7843,6 +7857,7 @@ function pagePerfArr(){
   ${C(127,163,`<div class="lbl">STAR</div><div class="val dv">${state.fpln.arr.star||''}</div>`)}
   ${C(246,163,`<div class="lbl">TRANS</div><div class="val dv">${state.fpln.arr.trans||''}</div>`)}
   ${C(381,163,`<div class="lbl">APPR</div><div class="val dv">${state.fpln.arr.appr||''}</div>`)}
+  ${/^VIS /.test(state.fpln.arr.appr||'') ? C(560,163,`<div class="lbl">RWY EXT</div><div class="fw" style="width:${W(110)}">${pfField('rwyExt')}</div>`) : ''}
   ${C(10,245,`<span class="btn abtn" style="width:${W(218)}" onclick="openArrivalsDialog()">ARRIVALS...</span>`)}
   ${C(236,245,`<span class="btn abtn" style="width:${W(252)}" onclick="openArrivalData()">ARRIVAL DATA...</span>`)}
   ${C(497,245,`<span class="btn abtn" style="width:${W(200)}" onclick="openTempComp()">TEMP COMP...</span><div class="vsmsg ${state.fms.tempComp==='ON'?'':'grey'}" style="width:${W(200)}; ${state.fms.tempComp==='ON'?'color:#00e000;':''}">${state.fms.tempComp}</div>`)}
@@ -7850,7 +7865,7 @@ function pagePerfArr(){
   ${C(10,320,`<div class="lbl">AIRPORT (PERF)</div><div class="fw" style="width:${W(240)}">${state.arrAirport==='ORIG'?'':''}<span class="dropdown" onclick="ddMenu(event,[(state.fpln.entry.dest||'----')+' (DEST)',(state.fpln.entry.origin||'----')+' (ORIG)'],'',o=>{ state.arrAirport=/\\(ORIG\\)$/.test(o)?'ORIG':'DEST'; render(); })"><span class="dd-txt">${state.arrAirport==='ORIG'?`${state.fpln.entry.origin||'----'} (ORIG)`:`${state.fpln.entry.dest||'----'} (DEST)`}</span> <span class="arrow">▼</span></span></div>`)}
   ${C(10,424,`<div class="lbl">OAT</div><div class="fw u">${pfField('oatArr')}</div>`)}
   ${C(197,424,`<div class="lbl">RWY WIND</div><div class="fw" style="width:${W(153)}">${pfField('rwyWindArr')}</div>`)}
-  ${C(418,462,`<div class="val dv">/</div>`)}
+  ${C(372,462,`<div class="val dv">${arrWindComp()}</div>`)}
   ${C(567,424,`<div class="lbl">QNH</div><div class="fw r" style="width:${W(93)}">${pfField('qnhArr')}</div>`)}
   ${C(684,424,`<div class="lbl">ALT</div><div class="fw r" style="width:${W(101)}">${pfField('altArr')}</div>`)}
   ${C(10,530,`<div class="lbl">SLAT/FLAP</div><div class="fw" style="width:${W(112)}">${ddSel('slatFlapLDG')}</div>`)}
