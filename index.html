@@ -4769,7 +4769,7 @@ function synFuelVals(){
 }
 function synFuelSvg(){
   const V=synFuelVals(), W='#f2f2f2', G='#a9adb0', BG='#333333';
-  const d=v=>v==null?'-----':String(v);
+  /* fuel quantities always display rounded up to the next 10 kg */ const d=v=>v==null?'-----':String(Math.ceil(v/10)*10);
   const deg=v=>{ const n=+v; return n<0?'−'+Math.abs(n):String(v); };
   const val=(xr,y,v,unit,sz)=>`<text x="${xr}" y="${y}" fill="${W}" font-size="${sz||25}" text-anchor="end">${v}</text><text x="${xr+6}" y="${y}" fill="${G}" font-size="17">${unit}</text>`;
   let g='';
