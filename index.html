@@ -4623,6 +4623,13 @@ function svgPlane(opts){
 }
 
 /* SYN STATUS — drawn from the user's capture so every value is live. */
+/* Tire colour: on the ground green at or above nominal, white from 90% to
+   nominal, yellow below 90%; in flight the bands are 90% and 70%. */
+const TIRE_NOMINAL = 160;
+function synTireCol(p,GR,W,AM){
+  const lo = state.fms.airborne ? 0.70 : 0.90, hi = state.fms.airborne ? 0.90 : 1.0;
+  return p>=TIRE_NOMINAL*hi ? GR : p>=TIRE_NOMINAL*lo ? W : AM;
+}
 function synStSat(){
   const S=state.synSt; if(S.sat!=null) return S.sat;
   const o=parseInt(state.perf.entry.oat,10); return isNaN(o)?15:o;
@@ -4656,20 +4663,23 @@ function synStSvg(setup){
   g+=line(430);
   g+=t(355,475,'TIRE PRESSURE (PSI)',G,'middle');
   [[140,568],[225,568],[303,532],[388,532],[468,568],[553,568]].forEach(([cx,cy],i)=>{
-    const st=S.tireSt[i], col=st==='N'?GR:AM, x=cx-32, y=cy-38, w=64, h=76;
+    const st=S.tireSt[i], col=st==='I'?AM:synTireCol(S.tires[i],GR,W,AM), x=cx-32, y=cy-38, w=64, h=76;
     const d=`M${x},${y+12} Q${cx},${y-6} ${x+w},${y+12} L${x+w},${y+h-12} Q${cx},${y+h+6} ${x},${y+h-12} Z`;
     g+=`<path d="${d}" fill="#000" stroke="${col}" stroke-width="2.4" ${st==='I'?'stroke-dasharray="7 5"':''}/>`;
-    g+=t(cx,cy+8,st==='I'?'--':S.tires[i],st==='N'?W:AM,'middle',22);
+    g+=t(cx,cy+8,st==='I'?'--':S.tires[i],col===GR?W:col,'middle',22);
     if(setup) g+=`<rect x="${x-4}" y="${y-8}" width="${w+8}" height="${h+16}" fill="transparent" style="cursor:pointer" onclick="synStTap('tire',${i})"/>`;
   });
   g+=t(358,644,'BRAKE',G,'middle')+t(357,693,'TEMP',G,'middle')+t(360,759,'WEAR',G,'middle');
   [140,224,468,552].forEach((cx,i)=>{
-    const st=S.brakeSt[i], col=st==='N'?GR:st==='H'?RD:AM;
+    const bt=S.brakes[i], st=S.brakeSt[i], col=st==='I'?AM:(bt<=6?GR:bt<=14?W:RD);
     g+=`<rect x="${cx-25}" y="663" width="50" height="50" fill="#000" stroke="${col}" stroke-width="2.4" ${st==='I'?'stroke-dasharray="6 5"':''}/>`;
-    g+=t(cx,696,st==='I'?'--':String(S.brakes[i]).padStart(2,'0'),st==='N'?W:col,'middle',22);
-    const ws=S.wear[i], wc=ws==='N'?W:AM;
+    g+=t(cx,696,st==='I'?'--':String(bt).padStart(2,'0'),col===GR?W:col,'middle',22);
+    /* wear: OK = no indication, white = replace within 100 flights,
+       yellow = replace immediately, yellow X = indication invalid */
+    const ws=S.wear[i], wc=ws==='W'?W:AM;
     if(ws==='I') g+=`<path d="M${cx-18},737 L${cx+18},773 M${cx+18},737 L${cx-18},773" stroke="${wc}" stroke-width="2.6"/>`;
-    else [-13,0,13].forEach(dx=>{ g+=`<rect x="${cx+dx-2.5}" y="737" width="5" height="36" fill="${wc}"/>`; });
+    else if(ws!=='N') [-13,0,13].forEach(dx=>{ g+=`<rect x="${cx+dx-2.5}" y="737" width="5" height="36" fill="${wc}"/>`; });
+    else if(setup) g+=`<rect x="${cx-20}" y="737" width="40" height="36" fill="none" stroke="#3a3a3a" stroke-dasharray="3 4"/>`;
     if(setup){ g+=`<rect x="${cx-30}" y="656" width="60" height="64" fill="transparent" style="cursor:pointer" onclick="synStTap('brake',${i})"/>`;
                g+=`<rect x="${cx-30}" y="728" width="60" height="54" fill="transparent" style="cursor:pointer" onclick="synStTap('wear',${i})"/>`; }
   });
@@ -4679,15 +4689,16 @@ function pageSynStatus(){
   return `<div class="status-diagram-wrap"><div class="status-diagram-img ss-live">${synStSvg(false)}<span class="ss-sim" onclick="openSynStatusSetup()">SIM CONDITIONS</span></div></div>`;
 }
 /* SIM CONDITIONS: engines/APU run or off, SAT, and per-item states. Tap a
-   tire, brake or wear mark to cycle normal / caution / invalid (brakes: hot);
-   type a value in the scratchpad first to set a tire pressure or brake temp. */
+   tire or brake to toggle valid / invalid, or type a value in the scratchpad
+   first to set its pressure or temperature (colour follows the value). Tap a
+   wear mark to cycle OK / white / yellow / invalid. */
 function synStTap(kind,i){
   const S=state.synSt, t=(state.scratch.text||'').trim();
   if(t && (kind==='tire'||kind==='brake')){ dlgPaste(kind==='tire'?'ssTire'+i:'ssBrake'+i); return; }
   const cyc=(arr,seq)=>{ arr[i]=seq[(seq.indexOf(arr[i])+1)%seq.length]; };
-  if(kind==='tire') cyc(S.tireSt,['N','L','I']);
-  if(kind==='brake') cyc(S.brakeSt,['N','H','I']);
-  if(kind==='wear') cyc(S.wear,['N','W','I']);
+  if(kind==='tire') cyc(S.tireSt,['N','I']);
+  if(kind==='brake') cyc(S.brakeSt,['N','I']);
+  if(kind==='wear') cyc(S.wear,['N','W','Y','I']);
   render(); openSynStatusSetup();
 }
 function synStSet(k,v){ state.synSt[k]=v; render(); openSynStatusSetup(); }
@@ -5867,7 +5878,7 @@ function dlgPaste(key){
 }
 const DLG_HANDLERS = {};
 for(let i=0;i<6;i++) DLG_HANDLERS['ssTire'+i]=t=>{ if(!/^\d{1,3}$/.test(t)) return false; state.synSt.tires[i]=+t; return true; };
-for(let i=0;i<4;i++) DLG_HANDLERS['ssBrake'+i]=t=>{ if(!/^\d{1,2}$/.test(t)) return false; state.synSt.brakes[i]=+t; return true; };
+for(let i=0;i<4;i++) DLG_HANDLERS['ssBrake'+i]=t=>{ if(!/^\d{1,2}$/.test(t) || +t>20) return false; state.synSt.brakes[i]=+t; return true; };
 DLG_HANDLERS.ssSat=t=>{ if(!/^-?\d{1,2}$/.test(t)) return false; state.synSt.sat=+t; return true; };
 /* XPDR/TCAS CONTROL: squawk is 4 octal digits (0-7); flight ID up to 8 letters/digits */
 DLG_HANDLERS.xpCode = t=>{ if(!/^[0-7]{4}$/.test(t)) return false; state.cns.xpdr.code=t; return true; };
