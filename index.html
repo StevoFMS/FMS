@@ -4755,13 +4755,14 @@ function pageSynFltCtrl(){
 /* SYN FUEL — the user's capture stays as the artwork; the quantities and
    temperatures are drawn live on top in KG (the capture showed LB). The
    original image is kept in reference/syn_fuel_original.jpeg for reverting.
-   Without overrides the fuel on board is split between the tanks in the
-   capture's proportions (wings 22.2% each, centre 55.6%). */
+   Without overrides the fuel on board fills the wing tanks first, up to
+   WING_TANK_KG each, then the centre tank. */
+const WING_TANK_KG = 2800;
 function synFuelVals(){
   const F=state.synFuel||(state.synFuel={l:null,c:null,r:null,used:0,tl:23,tr:23});
   const fob=parseInt(state.fpln.entry.fob||state.fpln.entry.fuelBlock,10);
   const base=isNaN(fob)?null:fob;
-  const w=base==null?null:Math.round(base*6/27), c=base==null?null:base-2*w;
+  const w=base==null?null:Math.min(WING_TANK_KG, Math.floor(base/2)), c=base==null?null:base-2*w;
   const l=F.l!=null?F.l:w, r=F.r!=null?F.r:w, ct=F.c!=null?F.c:c;
   const tot=(l==null||r==null||ct==null)?null:l+r+ct;
   return {l,r,c:ct,tot,used:F.used,tl:F.tl,tr:F.tr};
