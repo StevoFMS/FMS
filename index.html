@@ -2427,6 +2427,10 @@
   @keyframes dualNudge{0%,100%{transform:translate(0,-50%);}50%{transform:translate(-5px,-50%);}}
   html.frame .dual-hint{display:none !important;}
   .maintab.sec{color:var(--cyan) !important;}
+  .map-wpt-cover{position:absolute; left:88.6%; top:86.2%; width:11.2%; height:2.9%; background:#211c22; color:rgb(184,86,184);
+    display:flex; align-items:center; justify-content:flex-end; padding-right:.2%; box-sizing:border-box;
+    font:calc(var(--sw,584px)*.05)/1 Arial,Helvetica,sans-serif; letter-spacing:0; pointer-events:none;}
+  .map-wpt-cover span{display:inline-block; transform:scaleX(.72); transform-origin:right center; filter:blur(.3px);}
 </style>
 </head>
 <body>
@@ -3384,6 +3388,7 @@ function pageMapMain(){
     </div>
     <div class="map-stage ${isPlan?'planfmt':'mapfmt'}">
       <div class="map-img"></div>
+      ${isPlan ? '' : '<div class="map-wpt-cover"><span>AKMIR</span></div>'}
       ${spots}
     </div>
     <div class="map-foot">
