@@ -5012,7 +5012,7 @@ function openThrustDialog(){
     let b = T(9,18,'THRUST','#c9cdd0',25);
     b += T(68,66,'MODE TRANS','#959b9f',18);
     b += `<div class="hd-b" style="left:${X(69)};top:${Y(83)};width:${C(125)};height:${C(45)};justify-content:flex-start" onclick="ddMenu(event,['AUT','MAN'],'',o=>{ if((o==='AUT')!==(state.fms.modeTrans==='AUTO')) thrustToggleTrans(); })"><div style="margin-left:${C(4)};width:${C(84)};height:${C(33)};background:#141214;display:flex;align-items:center;padding-left:${C(5)};font-size:${C(27)}">${F.modeTrans==='AUTO'?'AUT':'MAN'}</div><span style="margin-left:${C(11)};font-size:${C(24)}">▼</span></div>`;
-    const altCols = oei ? [['CRZ ALT',E.crzAlt||'-----'],['DRIFTDOWN','-----'],['OEI CLB','-----']] : [['CRZ ALT',E.crzAlt||'-----'],['OPT ALT','FL380'],['MAX ALT','FL380']];
+    const altCols = oei ? [['CRZ ALT',E.crzAlt||'-----'],['DRIFTDOWN','-----'],['OEI CLB','-----']] : [['CRZ ALT',E.crzAlt||'-----'],['OPT ALT',(perfAlts()||{}).opt||'-----'],['MAX ALT',(perfAlts()||{}).max||'-----']];
     [292,431,557].forEach((x,i)=>{ b += T(x,94,altCols[i][0],'#959b9f',18) + T(x,123,altCols[i][1],'#fbfbf8',22); });
     [394,518].forEach(x=>{ b += `<div style="position:absolute;left:${X(x)};top:${Y(83)};width:${C(2)};height:${C(54)};background:#a9aeb2"></div>`; });
     rows.forEach(([k,lab],i)=>{
@@ -5293,7 +5293,33 @@ function viaToClear(i){
    groundspeed; cruise at CRZ SPD default Mach .78 with the entered average CRZ
    wind and delta-ISA. T/C and T/D are omitted when no CRZ ALT is entered or the
    route is too short for both. */
-const CLB_FPM = 2200, CLB_GS = 300, CRZ_MACH = 0.78, VPA_DEG = 3.0;
+const CLB_FPM = 2000, CLB_GS = 360, DES_GS = 300, DES_DECEL_NM = 10, CRZ_MACH = 0.78, VPA_DEG = 3.0;
+/* Training fuel-flow model (kg/h), not aircraft data. Cruise flow is 2200 at
+   FL370 and 3% higher for every 2,000 ft lower (lower for higher). */
+const FF_CLB = 3600, FF_DES = 900, FF_CRZ_REF = 2200;
+function ffCruise(altFt){ return FF_CRZ_REF*(1 + 0.03*(37000-altFt)/2000); }
+function windParsedKey(k){ const m=/^(\d{3})T?\/(\d{1,3})$/.exec((state.fpln.entry[k]||'').replace(/\s/g,'')); return m?[+m[1],+m[2]]:null; }
+function headComp(w,tb){ return (w && tb!=null) ? w[1]*Math.cos((w[0]-tb)*D2R) : 0; }
+/* OPT / MAX ALT from gross weight (ZFW + block - taxi) and ISA deviation. */
+function perfAlts(){
+  const E=state.fpln.entry, zfw=parseInt(E.zfwWt,10), blk=parseInt(E.fuelBlock,10);
+  if(isNaN(zfw) || isNaN(blk)) return null;
+  const w = zfw + blk - (parseInt(E.fuelTaxi,10)||0);
+  let opt = 41000 - Math.max(0, w-50000)/4000*2000;
+  opt = Math.min(41000, Math.round(opt/1000)*1000);
+  const isa = parseFloat(E.avgIsa)||0;
+  let max = Math.min(41000, opt+2000) - (isa>10 ? Math.ceil((isa-10)/5)*1000 : 0);
+  const fl = a=>'FL'+String(Math.round(a/100)).padStart(3,'0');
+  return {opt:fl(opt), max:fl(max)};
+}
+function fmtTtg(min, nm){ return (min==null||nm==null) ? '-:--/----' : Math.floor(Math.round(min)/60)+':'+String(Math.round(min)%60).padStart(2,'0')+'/'+Math.round(nm); }
+/* TTG/DTG shown on PERF CLB (to T/C), CRZ (to T/D) and DES (to destination) */
+function perfTtg(page){
+  const M=routeModel(); if(!M || M.tc==null) return fmtTtg(null,null);
+  if(page==='CLB') return fmtTtg(M.timeAt(M.tc), M.tc);
+  if(page==='CRZ') return fmtTtg(M.timeAt(M.td), M.td);
+  return fmtTtg(M.timeAt(M.T), M.T);
+}
 state.fpln.dto = null; state.fpln.offset = null; state.fpln.executed = false; state.legsPage = 0; state.modSnap = null; state.secPlan = null; state.actStash = null; state.swapOldAct = null;
 function isaTempC(altFt){ return altFt<36089 ? 15-1.98*altFt/1000 : -56.5; }
 function crzWindParsed(){ const m=/^(\d{3})T?\/(\d{1,3})$/.exec((state.fpln.entry.avgWindCrz||'').replace(/\s/g,'')); return m?[+m[1],+m[2]]:null; }
@@ -5312,9 +5338,12 @@ function routeModel(){
     return Math.max(100, tas*Math.cos(wca)-wind[1]*Math.cos(rel));
   };
   const oe=(NAV.a[E.origin]||[])[3]||0, de=(NAV.a[E.dest]||[])[3]||0;
+  const tbs=R.nodes.filter(n=>n.cum!=null && n.tb!=null).map(n=>n.tb);
+  const clbGs=Math.max(150, CLB_GS-headComp(windParsedKey('avgWindClb'), tbs[0]));
+  const desGs=Math.max(150, DES_GS-headComp(windParsedKey('avgWindDes'), tbs[tbs.length-1]));
   let tc=null, td=null;
   if(alt!=null){
-    const c=(alt-oe)/CLB_FPM*CLB_GS/60, d=(alt-de)/(6076.12*Math.tan(VPA_DEG*D2R));
+    const c=(alt-oe)/CLB_FPM*clbGs/60, d=(alt-de)/(6076.12*Math.tan(VPA_DEG*D2R)) + DES_DECEL_NM;
     if(c>0 && d>0 && c+d<T){ tc=c; td=T-d; }
   }
   const segs=[]; let pc=0;
@@ -5322,12 +5351,14 @@ function routeModel(){
   const cruise=(c1,c2)=>segs.reduce((acc,g)=>{ const lo=Math.max(g.a,c1), hi=Math.min(g.b,c2); return hi>lo ? acc+(hi-lo)/gsOf(g.tb)*60 : acc; },0);
   const timeAt = c=>{
     if(tc==null) return T>0 ? c/GS_AVG*60 + CLB_DES_MIN*c/T : 0;
-    if(c<=tc) return c/CLB_GS*60;
-    const tClb=tc/CLB_GS*60;
+    if(c<=tc) return c/clbGs*60;
+    const tClb=tc/clbGs*60;
     if(c<=td) return tClb+cruise(tc,c);
-    return tClb+cruise(tc,td)+(c-td)/CLB_GS*60;
+    return tClb+cruise(tc,td)+(c-td)/desGs*60;
   };
-  return {R,T,tc,td,oat,tas,wind,gsOf,timeAt};
+  /* trip fuel: climb, cruise and descent each at their own flow */
+  const trip = tc==null ? null : Math.round(tc/clbGs*FF_CLB + cruise(tc,td)/60*ffCruise(alt) + (T-td)/desGs*FF_DES);
+  return {R,T,tc,td,oat,tas,wind,gsOf,timeAt,trip};
 }
 function pointAt(R,c){
   let pl=R.org.ll, pc=0;
@@ -7530,7 +7561,7 @@ function pageFplnWind(){
 
 /* Fuel planning model. Route distance/time come from the shared DEST_ALTN_SUMMARY
    (the app's placeholder route data); burn is modelled with two constant flows. */
-const FF_CRZ = 2200, FF_HOLD = 1700; // KG/H average — model assumptions, not AFM data
+const FF_CRZ = 2200, FF_HOLD = 1700; // KG/H alternate leg / final reserve — model assumptions, not AFM data
 function fuelPlan(){
   const E = state.fpln.entry;
   const hm = t=>{ const m=/^(\d+):(\d+)$/.exec(t||''); return m ? (+m[1])+(+m[2])/60 : null; };
@@ -7539,7 +7570,8 @@ function fuelPlan(){
   const eteA = hasAltn ? hm(DEST_ALTN_SUMMARY.ALTN.ete) : null;
   const taxi = parseInt(E.fuelTaxi,10) || 0;
   const block = parseInt(E.fuelBlock,10) || NaN;   // BLOCK fuel entry is the basis for all fuel calculations
-  const trip = eteD!=null ? Math.round(eteD*FF_CRZ) : null;
+  const RM = hasDest ? routeModel() : null;
+  const trip = (RM && RM.trip!=null) ? RM.trip : null;
   const altnLeg = (eteD!=null && eteA!=null) ? Math.max(0, Math.round((eteA-eteD)*FF_CRZ)) : 0;
   const finalF = Math.round(0.5*FF_HOLD);
   const dta = trip!=null ? altnLeg + finalF : null;
@@ -7763,23 +7795,23 @@ function pagePerfClb(){
   const oei=state.fms.oei;
   let h = L(4,195,'SPD STRATEGY')+C(4,214,`<span class="ddw dimf" style="display:block;width:${W(118)}">${spdStrategyControl('spdStratCLB')}</span>`);
   if(oei){
-    h += L(472,195,'DRIFTDOWN SPD')+V(472,233,'not specified')+vl(574,182,246)+L(594,195,'MAX ALT')+V(594,233,'FL380');
+    h += L(472,195,'DRIFTDOWN SPD')+V(472,233,'not specified')+vl(574,182,246)+L(594,195,'MAX ALT')+V(594,233,(perfAlts()||{}).max||'-----');
   } else {
     h += L(352,195,'CRZ ALT')+V(352,233,state.fpln.entry.crzAlt || '-----')+vl(452,182,246)
-      + L(472,195,'OPT ALT')+V(472,233,'FL380')+vl(574,182,246)+L(594,195,'MAX ALT')+V(594,233,'FL380');
+      + L(472,195,'OPT ALT')+V(472,233,(perfAlts()||{}).opt||'-----')+vl(574,182,246)+L(594,195,'MAX ALT')+V(594,233,(perfAlts()||{}).max||'-----');
   }
   h += L(4,307,'SPD')+F(4,344,130,field('275 / M0.74'))
     + L(352,307,'CLB THRUST')+V(352,344,oei?'MCT':state.fms.clbThrust)
-    + L(4,402,'MAX ANGLE SPD')+V(4,438,'218')+vl(169,388,452)+L(182,402,'MAX RATE SPD')+V(182,438,'221')
+    + L(4,402,'MAX ANGLE SPD')+V(4,438,'---')+vl(169,388,452)+L(182,402,'MAX RATE SPD')+V(182,438,'---')
     + L(4,475,'SPD/ALT LIMIT')+F(4,512,160,field('250 / 10000'))+F(171,512,159,field('--- / -----',{blank:true}))
     + L(352,475,'TRANS ALT')+F(352,512,94,pfField('transAlt'))
-    + L(4,580,'ACTIVE MAX SPD')+V(4,618,'.98')
+    + L(4,580,'ACTIVE MAX SPD')+V(4,618,'---')
     + L(4,655,'ACTIVE TGT SPD')+`<div class="dhr" style="top:${Y(655)}; left:${X(177)}; width:${W(151)}"></div>`+L(352,655,'ACTIVE TGT ALT')
     + B(4,692,'.78','magenta')+B(60,692,'SELECTED CRZ')+C(252,664,`<span class="btn abtn disabled" style="width:${W(76)}">DEL</span>`)
-    + B(352,692,'FL370','cyan')
+    + B(352,692,state.fpln.entry.crzAlt||'-----','cyan')
     + L(4,729,'NEXT TGT SPD')+B(352,729,'DES','green')
-    + B(4,766,'.76','green')+C(65,751,`<span class="grey sv">TTG/DTG</span>`)+B(163,766,'2:48/1249','green')+C(299,751,`<span class="grey sv">NM</span>`)
-    + C(352,751,`<span class="grey sv">TTG/DTG</span>`)+B(449,766,'2:48/1249','green')+C(585,751,`<span class="grey sv">NM</span>`);
+    + B(4,766,'.76','green')+C(65,751,`<span class="grey sv">TTG/DTG</span>`)+B(163,766,perfTtg('CLB'),'green')+C(299,751,`<span class="grey sv">NM</span>`)
+    + C(352,751,`<span class="grey sv">TTG/DTG</span>`)+B(449,766,perfTtg('CLB'),'green')+C(585,751,`<span class="grey sv">NM</span>`);
   return `<div class="pd dep pc">${h}</div>`;
 }
 
@@ -7793,17 +7825,17 @@ function pagePerfCrz(){
   const vl=(x,y1,y2)=>`<div class="pvl" style="left:${X(x)}; top:${Y(y1)}; height:${((y2-y1)/9.0).toFixed(2)}%"></div>`;
   let h = L(4,195,'SPD STRATEGY')+C(4,214,`<span class="ddw dimf" style="display:block;width:${W(118)}">${spdStrategyControl('spdStratCRZ')}</span>`)
     + L(352,195,'CRZ ALT')+V(352,233,state.fpln.entry.crzAlt || '-----')+vl(452,182,246)
-    + L(472,195,'OPT ALT')+V(472,233,'FL380')+vl(574,182,246)+L(594,195,'MAX ALT')+V(594,233,'FL380')
+    + L(472,195,'OPT ALT')+V(472,233,(perfAlts()||{}).opt||'-----')+vl(574,182,246)+L(594,195,'MAX ALT')+V(594,233,(perfAlts()||{}).max||'-----')
     + L(4,307,'SPD')+F(4,344,130,field('300 / .78'))
     + L(352,307,'ALTN CRZ ALT')+V(352,344,state.fpln.entry.altnCrzAlt || '-----')
     + C(4,423,`<span class="btn abtn" style="width:${W(97)}" onclick="openCscDialog()">CSC...</span>`)
-    + L(4,580,'ACTIVE MAX SPD')+V(4,618,'.98')
+    + L(4,580,'ACTIVE MAX SPD')+V(4,618,'---')
     + L(4,655,'ACTIVE TGT SPD')+`<div class="dhr" style="top:${Y(655)}; left:${X(177)}; width:${W(151)}"></div>`+L(352,655,'ACTIVE TGT ALT')
     + B(4,692,'.78','magenta')+B(60,692,'SELECTED CRZ')+C(252,664,`<span class="btn abtn disabled" style="width:${W(76)}">DEL</span>`)
-    + B(352,692,'FL370','cyan')
+    + B(352,692,state.fpln.entry.crzAlt||'-----','cyan')
     + L(4,729,'NEXT TGT SPD')+B(352,729,'DES','green')
-    + B(4,766,'.76','green')+C(65,751,`<span class="grey sv">TTG/DTG</span>`)+B(163,766,'2:47/1248','green')+C(299,751,`<span class="grey sv">NM</span>`)
-    + C(352,751,`<span class="grey sv">TTG/DTG</span>`)+B(449,766,'2:47/1248','green')+C(585,751,`<span class="grey sv">NM</span>`)
+    + B(4,766,'.76','green')+C(65,751,`<span class="grey sv">TTG/DTG</span>`)+B(163,766,perfTtg('CRZ'),'green')+C(299,751,`<span class="grey sv">NM</span>`)
+    + C(352,751,`<span class="grey sv">TTG/DTG</span>`)+B(449,766,perfTtg('CRZ'),'green')+C(585,751,`<span class="grey sv">NM</span>`)
     + `<div class="dc" style="left:${X(6)}; bottom:2.3cqw;"><span class="btn abtn" style="width:${W(302)}" onclick="openFuelCalc()">FUEL CALCULATOR...</span></div>`;
   return `<div class="pd dep pc">${h}</div>`;
 }
@@ -7822,13 +7854,13 @@ function pagePerfDes(){
     + L(358,474,'DES TYPE&nbsp;&nbsp;|&nbsp;&nbsp;VPA TO APPR LVL')
     + C(358,493,`<span class="ddw" style="display:block;width:${W(208)}">${ddSel('desType')}</span>`)
     + F(611,511,72,pfField('vpa'))+C(695,500,`<span class="grey pu">°</span>`)
-    + L(10,580,'ACTIVE MAX SPD')+V(10,617,'.98')
+    + L(10,580,'ACTIVE MAX SPD')+V(10,617,'---')
     + L(10,653,'ACTIVE TGT SPD')+`<div class="dhr" style="top:${Y(653)}; left:${X(185)}; width:${W(150)}"></div>`+L(358,653,'ACTIVE TGT ALT')
     + B(10,690,'.78','magenta')+B(66,690,'SELECTED CRZ')+C(259,660,`<span class="btn abtn disabled" style="width:${W(76)}">DEL</span>`)
-    + B(358,690,'FL370','cyan')
+    + B(358,690,state.fpln.entry.crzAlt||'-----','cyan')
     + L(10,727,'NEXT TGT SPD')+B(358,727,'DES','green')
-    + B(10,764,'.76','green')+C(71,749,`<span class="grey sv">TTG/DTG</span>`)+B(168,764,'2:47/1248','green')+C(316,749,`<span class="grey sv">NM</span>`)
-    + C(358,749,`<span class="grey sv">TTG/DTG</span>`)+B(456,764,'2:47/1248','green')+C(604,749,`<span class="grey sv">NM</span>`);
+    + B(10,764,'.76','green')+C(71,749,`<span class="grey sv">TTG/DTG</span>`)+B(168,764,perfTtg('DES'),'green')+C(316,749,`<span class="grey sv">NM</span>`)
+    + C(358,749,`<span class="grey sv">TTG/DTG</span>`)+B(456,764,perfTtg('DES'),'green')+C(604,749,`<span class="grey sv">NM</span>`);
   return `<div class="pd dep pc">${h}</div>`;
 }
 
