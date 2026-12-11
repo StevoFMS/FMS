@@ -7289,6 +7289,28 @@ const AIRPORT_ELEV = {
   YPPH: 67,  YBCG: 21,  YMHB: 13,   YPDN: 103, YBTL: 18,  YBSU: 15,
   YMLT: 562, YWLM: 31,  YBMK: 19,   YCFS: 18,  NZWN: 41
 };
+/* ---- IRS alignment ----
+   Until LOAD is pressed the IRSs sit in ALIGN with no position and no time to
+   NAV. LOAD gives them the FMS position and starts the countdown; when it
+   reaches zero they change to NAVIGATION. Airborne they are always in NAV.
+   The countdown is shortened for training (real alignment takes minutes). */
+const IRS_ALIGN_SEC = 60;
+function irsStatus(){
+  const I = state.irs || (state.irs = {end:null});
+  if(state.fms.airborne) return {mode:'NAVIGATION', pos:true, ttn:null};
+  if(I.end==null) return {mode:'ALIGN', pos:false, ttn:null};
+  const left = Math.max(0, Math.ceil((I.end - Date.now())/1000));
+  return left>0 ? {mode:'ALIGN', pos:true, ttn:left} : {mode:'NAVIGATION', pos:true, ttn:null};
+}
+function irsLoad(){
+  state.irs = {end: Date.now() + IRS_ALIGN_SEC*1000};
+  render();
+}
+setInterval(function(){
+  const I = state.irs; if(!I || I.end==null || I.done) return;
+  if(Date.now() >= I.end) I.done = true;
+  if(state.app==='FMS' && state.main==='POS' && state.sub==='IRS' && !document.querySelector('#enumMenu')) render();
+}, 1000);
 function fmsPosCoord(){
   const o = (state.gnssOrigin || '').toUpperCase();
   const ll = o && airportLL(o);
@@ -7297,7 +7319,8 @@ function fmsPosCoord(){
 function pagePosFms(){
   const X=x=>(x/8).toFixed(2)+'%', Y=y=>((y-147)/9.81).toFixed(2)+'%', W=w=>(w/8).toFixed(2)+'cqw';
   const C=(x,y,html,cls)=>`<div class="dc ${cls||''}" style="left:${X(x)};top:${Y(y)};">${html}</div>`;
-  const loadBtn = (x,y)=>C(x,y,`<span class="btn abtn disabled" style="width:${W(97)}" onclick="infoDialog('LOAD','<div class=&quot;grey&quot;>Initializes IRS position and starts IRS alignment.</div>')">LOAD</span>`);
+  const canLoad = !state.fms.airborne && !!airportLL((state.gnssOrigin||'').toUpperCase());
+  const loadBtn = (x,y)=>C(x,y,`<span class="btn abtn${canLoad?'':' disabled'}" style="width:${W(97)}" ${canLoad?'onclick="irsLoad()"':''}>LOAD</span>`);
   const u=t=>`<span class="grey pu">${t}</span>`;
   const co=fmsPosCoord();
   const line=(lab,y)=>C(8,y,`<span class="grey sm">${lab}</span>`)+C(67,y-3,`<span class="val pb">${co}</span>`)+C(450,y-3,`<span class="val pb">091°/418 ${u('KTS')}</span>`)+C(660,y-3,`<span class="val pb">0.00 ${u('NM')}</span>`);
@@ -7334,11 +7357,15 @@ function pagePosIrs(){
   const X=x=>(x/8.02).toFixed(2)+'%', Y=y=>((y-147)/9.77).toFixed(2)+'%', W=w=>(w/8.02).toFixed(2)+'cqw';
   const C=(x,y,html,cls)=>`<div class="dc ${cls||''}" style="left:${X(x)};top:${Y(y)};">${html}</div>`;
   const u=t=>`<span class="grey pu">${t}</span>`;
-  const c = fmsPosCoord();
+  const c = fmsPosCoord(), st = irsStatus();
   let h = C(489,246,`<div class="lbl">MODE</div>`)+`<div class="dhr" style="top:${Y(272)}; left:${X(489)}; width:${W(261)}"></div>`;
   [['IRS1',293,c],['IRS2',372,c],['IRS3',451,c]].forEach(r=>{
-    h += C(12,r[1]-4,`<span class="grey sm">${r[0]}</span>`)+C(72,r[1]-16,`<span class="val pb">${r[2]}</span>`)+C(489,r[1]-16,`<span class="val pb">NAVIGATION</span>`)
-       + C(72,r[1]+30-10,`<span class="grey sm2">DRIFT</span>`)+C(218,r[1]+30-14,`<span class="val pb">0.0 ${u('NM/HR')}</span>`);
+    const pos = st.pos ? r[2] : '----°--.-- ----°--.--';
+    const ttn = st.ttn==null ? '--:--' : Math.floor(st.ttn/60)+':'+String(st.ttn%60).padStart(2,'0');
+    h += C(12,r[1]-4,`<span class="grey sm">${r[0]}</span>`)+C(72,r[1]-16,`<span class="val pb">${pos}</span>`)+C(489,r[1]-16,`<span class="val pb">${st.mode}</span>`)
+       + (st.mode==='ALIGN'
+          ? C(72,r[1]+30-10,`<span class="grey sm2">TIME TO NAV</span>`)+C(260,r[1]+30-14,`<span class="val pb">${ttn}</span>`)
+          : C(72,r[1]+30-10,`<span class="grey sm2">DRIFT</span>`)+C(218,r[1]+30-14,`<span class="val pb">0.0 ${u('NM/HR')}</span>`));
   });
   const hd=(t,x)=>C(x,876,`<div class="lbl">${t}</div>`);
   h += hd('AVAILABLE',78)+hd('USED',288)+hd('FMS POS DIFF',370)+hd('TRK/GS',594);
