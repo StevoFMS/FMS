@@ -5641,7 +5641,7 @@ function modTouch(){
   if(!state.pendingMod) state.modSnap = modSnapshot();
   state.pendingMod = true; state.fplnMode = 'MOD';
 }
-function swExec(){ if(!state.initDlg.done){ confirmInit(); return; } if(state.pendingMod) execFpln(); }
+function swExec(){ if(!state.initDlg.done){ confirmInit(); return; } if(state.pendingMod) execFpln(); else if(state.fplnMode==='MOD'){ state.fplnMode='ACT'; render(); } }
 function swCncl(){ if(!state.initDlg.done) return; if(state.pendingMod) cnclFpln(); }
 function updateExecLight(){ const l=document.getElementById('swLight'); if(l) l.classList.toggle('on', state.initDlg.done ? !!state.pendingMod : !!(state.initDlg.origin&&state.initDlg.entry.fuel)); }
 function execFpln(){
@@ -9319,6 +9319,12 @@ function applySync(j){
   for(const k in o){ if(JSON.stringify(state[k])!==JSON.stringify(o[k])) changed.push(k); }
   if(!changed.length){ __lastSync=sharedSnap(); return; }
   changed.forEach(k=>{ state[k]=o[k]; });
+  /* fplnMode is per-FMS, but a pending MOD belongs to the shared plan: keep
+     ACT/MOD in step with the other FMS so EXEC/CNCL act on what is shown. */
+  if(changed.indexOf('pendingMod')>=0){
+    if(state.pendingMod && state.fplnMode==='ACT') state.fplnMode='MOD';
+    if(!state.pendingMod && state.fplnMode==='MOD') state.fplnMode='ACT';
+  }
   __lastSync=sharedSnap();
   if(changed.length===1 && changed[0]==='scratch'){
     renderScratchBar();
