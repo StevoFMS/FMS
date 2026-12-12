@@ -5809,8 +5809,15 @@ function syncMessages(){
   });
 }
 window.__lastAct = Date.now();
-['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev, ()=>{ window.__lastAct=Date.now(); if(state.modIdle) state.modIdle=false; }, true));
-setInterval(()=>{ const idle = !!state.pendingMod && Date.now()-window.__lastAct>15000; if(idle!==!!state.modIdle){ state.modIdle=idle; render(); } }, 1000);
+/* EXEC FPLN MOD after 15 s without activity. In dual mode FMS1 alone decides
+   (modIdle is shared), and activity on FMS2 is passed to FMS1, so the two
+   FMSs cannot fight over the message — that fight kept re-rendering both
+   screens and could swallow EXEC presses. */
+['pointerdown','keydown'].forEach(ev=>document.addEventListener(ev, ()=>{
+  window.__lastAct=Date.now(); if(state.modIdle) state.modIdle=false;
+  if(IS_FRAME && Date.now()-(window.__actSent||0)>500){ window.__actSent=Date.now(); try{ parent.postMessage({fmsAct:1},'*'); }catch(_){} }
+}, true));
+setInterval(()=>{ if(IS_FRAME) return; const idle = !!state.pendingMod && Date.now()-window.__lastAct>15000; if(idle!==!!state.modIdle){ state.modIdle=idle; render(); } }, 1000);
 
 function routeTotalNm(){ const E=state.fpln.entry; if(!E.origin||!E.dest) return null; const R=routeNodes(); return (R.org.ll&&R.nodes.some(n=>n.dest&&n.ll)) ? R.total : null; }
 function legsWaypoints(){ return routeNodes().nodes.filter(n=>n.name && !n.dest).map(n=>n.name); }
@@ -9303,7 +9310,7 @@ setInterval(function(){
 /* ================= Dual FMS =================
    Host document = FMS1. FMS2 = same page in an iframe (name "fms2").
    Shared data syncs both ways via postMessage; page/dialog/map UI stays local. */
-const LOCAL_KEYS = new Set(['app','main','sub','chklSub','defaultsSelect','fplnMode','modalTitle','modalBody','eclPhase','eclScroll','eclAutoPage','nn','holdExitArmed','map','nap','dlg','dlgRedraw','fixPage','legsPage','posRepPage','fltLogPage','synPage','dataSelect','dataIn','dataCam','dataMenu','dataDsplL','dataDsplR','proc','guide','modIdle']);
+const LOCAL_KEYS = new Set(['app','main','sub','chklSub','defaultsSelect','fplnMode','modalTitle','modalBody','eclPhase','eclScroll','eclAutoPage','nn','holdExitArmed','map','nap','dlg','dlgRedraw','fixPage','legsPage','posRepPage','fltLogPage','synPage','dataSelect','dataIn','dataCam','dataMenu','dataDsplL','dataDsplR','proc','guide']);
 var __lastSync='';
 /* Every shared change carries a sequence number. When both FMSs change at
    nearly the same moment their updates cross; the higher sequence wins (FMS1
@@ -9358,6 +9365,7 @@ window.addEventListener('message',function(e){
   }
   else if(d.fms==='ready' && !IS_FRAME){ syncOut(true); if(window.__pendingLocal){ dualPeer().postMessage({fmsSetLocal:window.__pendingLocal},'*'); window.__pendingLocal=null; } }
   else if(d.fmsSetLocal && IS_FRAME){ applyLocal(d.fmsSetLocal); render(); }
+  else if(d.fmsAct && !IS_FRAME){ window.__lastAct=Date.now(); if(state.modIdle){ state.modIdle=false; render(); } }
   else if(d.fmsActive && !IS_FRAME){ setActiveSide(2); const m=document.getElementById('duMenu'); if(m) m.remove(); }
   else if(d.fmsCmd==='menu' && IS_FRAME){ toggleDuMenu({stopPropagation(){}},true); }
   else if(d.fmsCmd==='getLocal' && IS_FRAME){ const o={}; LOCAL_KEYS.forEach(k=>{ if(typeof state[k]!=='function') o[k]=state[k]; }); parent.postMessage({fmsLocal:JSON.stringify(o)},'*'); }
