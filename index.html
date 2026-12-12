@@ -4260,6 +4260,15 @@ function scratchClick(bucketName, key){
     window.__scratchErrTimer = setTimeout(()=>{ state.scratch.error = false; render(); }, 1600);
     return;
   }
+  /* A new ORIGIN on FPLN INIT starts a new flight: every entered plan,
+     performance and fuel value is cleared back to its starting state. */
+  if(bucketName==='fplnEntry' && key==='origin'){
+    const nv=state.scratch.text.toUpperCase(), cur=(state.fpln.entry.origin||'').toUpperCase();
+    if(cur && nv!==cur){
+      resetPlanData(); state.fpln.entry.origin=nv; state.gnssOrigin=nv;
+      state.scratch.text=''; state.scratch.error=false; render(); return;
+    }
+  }
   if(bucketName==='fplnEntry'){
     const vm=/^viaTo(\d+)(Via|To)$/.exec(key);
     if(vm){ const err=viaToValidate(+vm[1], vm[2], state.scratch.text.toUpperCase());
@@ -9419,6 +9428,18 @@ dualUiFit();
 })();
 window.__syncReady=true;
 if(IS_FRAME){ window.addEventListener('load',function(){ parent.postMessage({fms:'ready'},'*'); }); }
+/* Snapshot of every plan-related part of the state as the page starts, used
+   by resetPlanData() when a new origin is entered. */
+const PLAN_KEYS = ['fpln','perf','toThrust','apr','fms','route','vspeedsComplete','landingVspeedsComplete',
+  'tempCompOat','arrAirport','csc','fc','holdExitArmed','pendingMod','fplnMode'];
+const PLAN_BASELINE = JSON.stringify(PLAN_KEYS.reduce((o,k)=>{ o[k]=state[k]; return o; },{}));
+function resetPlanData(){
+  const b=JSON.parse(PLAN_BASELINE);
+  PLAN_KEYS.forEach(k=>{ state[k]=b[k]; });
+  ['modSnap','secPlan','actStash','swapOldAct','synFuel','dlgRedraw'].forEach(k=>{ state[k]=null; });
+  state.secCopied=false; state.vspeedsBusy=false; state.landingVspeedsBusy=false; state.legsPage=0;
+  window.__blkAt=0;
+}
 </script>
 <script data-goatcounter="https://stephenc.goatcounter.com/count"
         async src="//gc.zgo.at/count.js"></script>
