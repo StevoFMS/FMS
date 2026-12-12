@@ -4260,17 +4260,12 @@ function scratchClick(bucketName, key){
     window.__scratchErrTimer = setTimeout(()=>{ state.scratch.error = false; render(); }, 1600);
     return;
   }
-  /* A new ORIGIN on FPLN INIT starts a new flight: every entered plan,
-     performance and fuel value is cleared back to its starting state. The
-     change is a MOD — EXEC confirms it, CNCL restores the previous plan. */
+  /* A new ORIGIN on FPLN INIT starts a new flight. It is a MOD like any
+     other change: nothing else is touched until EXEC, which then clears every
+     entered plan, performance and fuel value; CNCL just restores the origin. */
   if(bucketName==='fplnEntry' && key==='origin'){
-    const nv=state.scratch.text.toUpperCase(), cur=(state.fpln.entry.origin||'').toUpperCase();
-    if(cur && nv!==cur){
-      const bak = state.originBak || planBackup();
-      resetPlanData(); state.fpln.entry.origin=nv; state.gnssOrigin=nv;
-      state.originBak = bak; state.pendingMod = true; state.fplnMode = 'MOD';
-      state.scratch.text=''; state.scratch.error=false; render(); return;
-    }
+    const nv=state.scratch.text.toUpperCase(), act=(state.originReset ? state.originReset.from : (state.fpln.entry.origin||'')).toUpperCase();
+    state.originReset = (act && nv!==act) ? {from:act, to:nv} : null;
   }
   if(bucketName==='fplnEntry'){
     const vm=/^viaTo(\d+)(Via|To)$/.exec(key);
@@ -5648,7 +5643,7 @@ function swExec(){ if(!state.initDlg.done){ confirmInit(); return; } if(state.pe
 function swCncl(){ if(!state.initDlg.done) return; if(state.pendingMod) cnclFpln(); }
 function updateExecLight(){ const l=document.getElementById('swLight'); if(l) l.classList.toggle('on', state.initDlg.done ? !!state.pendingMod : !!(state.initDlg.origin&&state.initDlg.entry.fuel)); }
 function execFpln(){
-  state.originBak=null;
+  if(state.originReset){ const nv=state.originReset.to; state.originReset=null; resetPlanData(); state.fpln.entry.origin=nv; state.gnssOrigin=nv; }
   if(state.swapOldAct){ state.secPlan=state.swapOldAct; state.swapOldAct=null; }
   state.pendingMod=false; state.modSnap=null; state.fplnMode='ACT';
   if(state.fpln.entry.origin && state.fpln.entry.dest) state.fpln.executed=true;
@@ -5664,7 +5659,7 @@ function applyPlanSnap(js){
   }
 }
 function cnclFpln(){
-  if(state.originBak){ planRestore(state.originBak); state.originBak=null; render(); return; }
+  state.originReset=null;
   if(state.modSnap) applyPlanSnap(state.modSnap);
   state.swapOldAct=null; state.modSnap=null; state.pendingMod=false; state.fplnMode='ACT'; render();
 }
@@ -9444,9 +9439,6 @@ if(IS_FRAME){ window.addEventListener('load',function(){ parent.postMessage({fms
 const PLAN_KEYS = ['fpln','perf','toThrust','apr','fms','route','vspeedsComplete','landingVspeedsComplete',
   'tempCompOat','arrAirport','csc','fc','holdExitArmed','pendingMod','fplnMode'];
 const PLAN_BASELINE = JSON.stringify(PLAN_KEYS.reduce((o,k)=>{ o[k]=state[k]; return o; },{}));
-const PLAN_EXTRA = ['modSnap','secPlan','actStash','swapOldAct','synFuel','secCopied','vspeedsBusy','landingVspeedsBusy','legsPage','gnssOrigin'];
-function planBackup(){ const o={}; PLAN_KEYS.concat(PLAN_EXTRA).forEach(k=>{ o[k]=state[k]; }); return JSON.stringify(o); }
-function planRestore(js){ const o=JSON.parse(js); PLAN_KEYS.concat(PLAN_EXTRA).forEach(k=>{ state[k]=o[k]; }); }
 function resetPlanData(){
   const b=JSON.parse(PLAN_BASELINE);
   PLAN_KEYS.forEach(k=>{ state[k]=b[k]; });
