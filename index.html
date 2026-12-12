@@ -4411,20 +4411,24 @@ function ensureScratchMobileInput(){
 }
 function focusScratchInput(){
   const el = ensureScratchMobileInput();
-  el.value = SCRATCH_SENTINEL;
+  el.value = SCRATCH_SENTINEL; el.__last = SCRATCH_SENTINEL;
   el.focus();
   try{ el.setSelectionRange(1,1); }catch(_){}
 }
+/* The handler works on the difference from the input's last known value, not
+   on "everything after the sentinel": iOS predictive text can ignore the reset
+   to the sentinel mid-word, so the input keeps the whole word ("2", "25",
+   "25.") and re-appending it all caused cascading text ("22525."). */
 function scratchMobileInputHandler(e){
-  const el = e.target;
-  const v = el.value;
-  if(v.length < 1){
-    scratchBackspace();               // sentinel was deleted -> Backspace
-  } else if(v.length > 1){
-    for(const ch of v.slice(1)) scratchAppendChar(ch); // typed after the sentinel
+  const el = e.target, v = el.value, last = (el.__last!=null ? el.__last : SCRATCH_SENTINEL);
+  if(v !== last){
+    let i = 0; while(i<v.length && i<last.length && v[i]===last[i]) i++;
+    for(let k=0;k<last.length-i;k++) scratchBackspace();          // removed characters
+    for(const ch of v.slice(i)) if(ch!==SCRATCH_SENTINEL) scratchAppendChar(ch); // added characters
   }
   el.value = SCRATCH_SENTINEL;
   try{ el.setSelectionRange(1,1); }catch(_){}
+  el.__last = el.value;               // whatever actually stuck
   render();
 }
 
@@ -9301,13 +9305,19 @@ setInterval(function(){
    Shared data syncs both ways via postMessage; page/dialog/map UI stays local. */
 const LOCAL_KEYS = new Set(['app','main','sub','chklSub','defaultsSelect','fplnMode','modalTitle','modalBody','eclPhase','eclScroll','eclAutoPage','nn','holdExitArmed','map','nap','dlg','dlgRedraw','fixPage','legsPage','posRepPage','fltLogPage','synPage','dataSelect','dataIn','dataCam','dataMenu','dataDsplL','dataDsplR','proc','guide','modIdle']);
 var __lastSync='';
+/* Every shared change carries a sequence number. When both FMSs change at
+   nearly the same moment their updates cross; the higher sequence wins (FMS1
+   on a tie) and the losing side resends its winner's view, so the two always
+   end up identical instead of swapping each other's stale copies. */
+var __seq=0; const __me=IS_FRAME?2:1;
 function sharedObj(){ const o={}; for(const k in state){ if(LOCAL_KEYS.has(k)||typeof state[k]==='function') continue; o[k]=state[k]; } return o; }
 function sharedSnap(){ return JSON.stringify(sharedObj()); }
 function dualPeer(){ return IS_FRAME ? parent : (window.__dual ? document.getElementById('fms2Frame').contentWindow : null); }
 function syncOut(force){
   if(!window.__dual && !IS_FRAME) return;
   const j=sharedSnap(); if(!force && j===__lastSync) return;
-  __lastSync=j; const p=dualPeer(); if(p) p.postMessage({fmsSync:j},'*');
+  if(j!==__lastSync) __seq++;
+  __lastSync=j; const p=dualPeer(); if(p) p.postMessage({fmsSync:j, seq:__seq, from:__me},'*');
 }
 function mirrorInit(){
   const io=document.getElementById('initOverlay'); if(!io) return;
@@ -9341,7 +9351,11 @@ window.addEventListener('message',function(e){
   const d=e.data; if(!d||typeof d!=='object') return;
   if(IS_FRAME){ if(e.source!==parent) return; }
   else { const f=document.getElementById('fms2Frame'); if(!f||e.source!==f.contentWindow) return; }
-  if(d.fmsSync){ applySync(d.fmsSync); }
+  if(d.fmsSync){
+    const s=d.seq||0, f=d.from||0;
+    if(s>__seq || (s===__seq && f<__me)){ __seq=s; applySync(d.fmsSync); }
+    else { const p=dualPeer(); if(p) p.postMessage({fmsSync:sharedSnap(), seq:__seq, from:__me},'*'); }
+  }
   else if(d.fms==='ready' && !IS_FRAME){ syncOut(true); if(window.__pendingLocal){ dualPeer().postMessage({fmsSetLocal:window.__pendingLocal},'*'); window.__pendingLocal=null; } }
   else if(d.fmsSetLocal && IS_FRAME){ applyLocal(d.fmsSetLocal); render(); }
   else if(d.fmsActive && !IS_FRAME){ setActiveSide(2); const m=document.getElementById('duMenu'); if(m) m.remove(); }
