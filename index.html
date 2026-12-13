@@ -2454,6 +2454,8 @@
   .ni-f{display:flex; align-items:center; justify-content:center; height:calc(var(--sw,584px)*.06); background:#111; border:2px solid #8d9296;
     border-color:#9aa0a4 #5c6064 #5c6064 #9aa0a4; color:#e8eaeb; font-size:calc(var(--sw,584px)*.03); letter-spacing:.12em; cursor:pointer;}
   .ni-f.on{color:#fff; letter-spacing:.04em;}
+  .modal-overlay.hd-on.sd-on .modal-box{width:48% !important;}
+  .ni-g.sd-g{grid-template-columns:repeat(4,1fr);}
 </style>
 </head>
 <body>
@@ -5121,7 +5123,7 @@ function openModal(title, bodyHtml){
   closeCornerPopup();
   state.modalTitle = title;
   state.modalBody = bodyHtml;
-  document.getElementById('modalOverlay').classList.remove('nap-on','hd-on','ss-on','ni-on','dp-on','dt-on','tc-on','mc-on','tm-on','ai-on','csc-on','fc-on','fx-on','mg-on','th-on','gi-on','ad-on','vh-on','vh3-on','ve-on','hf-on','xp-on','nv-on','fu-on');
+  document.getElementById('modalOverlay').classList.remove('nap-on','hd-on','ss-on','ni-on','sd-on','dp-on','dt-on','tc-on','mc-on','tm-on','ai-on','csc-on','fc-on','fx-on','mg-on','th-on','gi-on','ad-on','vh-on','vh3-on','ve-on','hf-on','xp-on','nv-on','fu-on');
   document.getElementById('modalOverlay').style.display = 'flex';
   document.getElementById('modalTitle').textContent = title;
   document.getElementById('modalBody').innerHTML = bodyHtml;
@@ -5129,7 +5131,7 @@ function openModal(title, bodyHtml){
 function closeModal(){
   closeModal2();
   document.getElementById('modalOverlay').style.display = 'none';
-  document.getElementById('modalOverlay').classList.remove('nap-on','hd-on','ss-on','ni-on','dp-on','dt-on','tc-on','mc-on','tm-on','ai-on','csc-on','fc-on','fx-on','mg-on','th-on','gi-on','ad-on','vh-on','vh3-on','ve-on','hf-on','xp-on','nv-on','fu-on');
+  document.getElementById('modalOverlay').classList.remove('nap-on','hd-on','ss-on','ni-on','sd-on','dp-on','dt-on','tc-on','mc-on','tm-on','ai-on','csc-on','fc-on','fx-on','mg-on','th-on','gi-on','ad-on','vh-on','vh3-on','ve-on','hf-on','xp-on','nv-on','fu-on');
 }
 function openCornerPopup(headerHtml, bodyHtml){
   document.getElementById('cornerOverlay').style.display = 'block';
@@ -5945,6 +5947,8 @@ function dlgPaste(key){
   if(state.dlgRedraw) state.dlgRedraw();
 }
 const DLG_HANDLERS = {};
+for(let i=0;i<8;i++) DLG_HANDLERS['sdF'+i]=t=>{ if(!/^\d{1,2}$/.test(t) || +t<1 || +t>32) return false; t=String(+t).padStart(2,'0');
+  const L=state.satDesel; if(L.indexOf(t)>=0 && L[i]!==t) return false; L[i]=t; return true; };
 for(let i=0;i<25;i++) DLG_HANDLERS['niF'+i]=t=>{ t=t.toUpperCase(); if(!/^[A-Z0-9]{1,4}$/.test(t) || !NAV.n[t]) return false;
   const L=state.navInhibit; if(L.indexOf(t)>=0 && L[i]!==t) return false; L[i]=t; return true; };
 [['sfL','l'],['sfC','c'],['sfR','r'],['sfU','used']].forEach(([k,f])=>{ DLG_HANDLERS[k]=t=>{ if(!/^\d{1,5}$/.test(t)) return false; synFuelVals(); state.synFuel[f]=+t; return true; }; });
@@ -6479,17 +6483,24 @@ function ddDisabled(txt){
 /* ---------- POS page dialogs ---------- */
 /* SAT DESELECT — PG 10-125 / 10-23: deselect up to 8 satellites for P-RAIM.
    At cold start power-up all satellites are enabled. */
-function openSatDeselect(){ return; /* old-style dialog: disabled until restyled (see gap review, Scope and limits) */
-  let boxes = '<div class="grid g4" style="margin-bottom:12px;">';
-  for(let i=1;i<=8;i++){
-    boxes += `<div><div class="lbl">SAT ${i}</div>${field('--', {blank:true})}</div>`;
-  }
-  boxes += '</div>';
-  const html = `
-    ${boxes}
-    <div class="right"><span class="btn" onclick="closeModal()">CLOSE</span></div>
-  `;
-  openModal('SAT DESELECT', html);
+/* SAT DESELECT: up to 8 GPS satellites (PRN 1-32) excluded from the
+   predictive RAIM computation. Type a PRN and tap a field; tap a filled field
+   with an empty scratchpad to delete it. All satellites are enabled again at
+   a cold start (page reload). */
+function openSatDeselect(){
+  const L = state.satDesel || (state.satDesel = new Array(8).fill(''));
+  state.dlgRedraw = openSatDeselect;
+  let g='';
+  for(let i=0;i<8;i++) g+=`<span class="ni-f${L[i]?' on':''}" onclick="satDeselTap(${i})">${L[i]||'--'}</span>`;
+  const bdy=`<div class="ssd ni"><div class="ssd-t">SAT DESELECT</div><div class="ni-g sd-g">${g}</div>
+    <div class="ssd-foot" style="justify-content:flex-end"><span class="hd-b ssd-btn" onclick="closeModal()">DONE</span></div></div>`;
+  openModal('SAT DESELECT', bdy);
+  document.getElementById('modalOverlay').classList.add('hd-on','ss-on','sd-on');
+}
+function satDeselTap(i){
+  const L=state.satDesel, t=(state.scratch.text||'').trim();
+  if(!t){ if(L[i]){ L[i]=''; render(); openSatDeselect(); } return; }
+  dlgPaste('sdF'+i);
 }
 /* GNSS INFORMATION — PG 10-130 */
 state.gnssSvc = state.gnssSvc || {1:{WAAS:true,EGNOS:true,MSAS:false,GAGAN:false}, 2:{WAAS:true,EGNOS:true,MSAS:false,GAGAN:false}};
